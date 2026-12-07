@@ -1,0 +1,203 @@
+# 小米手表行车仪表 · Cockpit for Xiaomi Watch
+
+> 一个跑在小米手表上的圆形行车仪表快应用（Vela / HyperOS），配套 Android 数据桥 App。
+> 作者：**SnownyCC**
+
+手表端显示车速、海拔、天气与行驶距离；手机端读取 GPS / 卫星 / 加速度，通过小米穿戴
+`interconnect` 通道推给手表，解决部分固件不向 JS 快应用开放定位的问题。
+
+---
+
+## 效果预览
+
+![三页预览](design/hud-preview.png)
+
+---
+
+## 功能
+
+### 手表端（Xiaomi Vela 快应用）
+
+- **车速页**：HUD 科技风表盘，外圈速度弧（<70 绿 / 70–120 黄 / >120 红），光点沿弧流动，
+  大号车速、行驶距离（长按清零）、状态行 `SAT 14/9 · SRC PHONE · 62ms`
+- **左滑**：海拔（气压计换算，GPS 高度兜底），0–3000 m 比例弧
+- **右滑**：当前地点温度 + 天气（温度 / 体感 / 湿度 / 今日范围），Open-Meteo + 逆地理城市名
+- **下滑**：数据源页，显示当前用手机还是手表 GPS，可切换「自动 / 手表 / 手机」，设置持久化
+- **上滑**：下载页，扫描二维码下载手机端 App，附作者署名
+
+### 手机端（Android）
+
+- 前台服务读取 GPS 速度 / 经纬度 / 海拔 / 卫星 / 加速度，每 200 ms 推送一次
+- 卫星天空图：方位角 + 高度角，按星座配色，实心表示参与定位
+- 往返延迟（RTT）：手表回执后计算，显示 ms
+- 权限页：定位、后台定位、通知、前台服务、唤醒锁、电池白名单，点击未授权项直接申请
+- 保活：前台服务 + WakeLock + START_STICKY + 定时守护 + 开机自启 + 电池白名单
+- 打开即自动运行，单按钮「启动 / 停止」切换
+
+---
+
+## 架构
+
+```
+┌─────────────┐   BLE / 小米穿戴   ┌──────────────┐   interconnect   ┌──────────────┐
+│ 小米手表     │ ◄────────────────► │ 小米运动健康  │ ◄──────────────► │ 手机数据桥App │
+│ Vela 快应用  │                    │ (手机)        │                  │ GPS/卫星/加速度│
+└─────────────┘                    └──────────────┘                  └──────────────┘
+```
+
+关键约束（小米 `interconnect` 要求）：
+
+1. 手机 App 与手表快应用的**包名一致**：`com.dsh.cockpit`
+2. 两者**签名一致**：用同一套证书签名
+3. 手机需安装「小米运动健康 / 小米穿戴」并与手表保持连接
+
+---
+
+## 兼容性（小米手表 S3 / S4 / S5）
+
+手表端是标准 Vela 快应用，理论上同平台通用，但**目前只在 S4 上做过开发**：
+
+| 型号 | 屏幕 | 定位 API | 气压计 | 预期 |
+| --- | --- | --- | --- | --- |
+| Xiaomi Watch S3 | 466×466 | ✅ 支持 | ✅ 支持 | ✅ 理论可用，未真机验证 |
+| Xiaomi Watch S4 | 466×466 | ✅ 支持 | ✅ 支持 | ✅ 已验证 |
+| Xiaomi Watch S5 | 466×466 | ✅ 支持 | ✅ 支持 | ✅ 理论可用，未真机验证 |
+
+说明：
+
+- 设计基准宽度 466，三款屏幕分辨率一致，表盘不需要重排
+- 定位支持来自小米 Vela 官方支持明细（S3/S4/S5 均支持 `geolocation`）
+- 手机互联依赖小米穿戴 App 的 SDK 版本，S3/S5 的固件可能对第三方快应用限制不同，需实测
+- 若在小屏/异形屏上出现裁切，可改 `src/manifest.json` 的 `designWidth`
+
+---
+
+## 快速开始
+
+### 1. 安装手机端
+
+下载 `release/com.dsh.cockpit.bridge.apk`（Android 4.4+），或扫描手表「上滑下载」页二维码：
+
+<https://pan.quark.cn/s/cdf114eed4e4?pwd=iLJk> （提取码 `iLJk`）
+
+安装后打开 App：
+
+1. 允许定位权限（权限页里把未授权的都点一遍）
+2. 建议点「电池白名单」
+3. 确认「手表连接：已连接」，保持小米运动健康在后台运行
+
+### 2. 安装手表端
+
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.10.0.rpk`。
+
+> ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
+
+### 3. 使用
+
+- 左滑海拔、右滑温度、下滑数据源、上滑下载二维码
+- 车速页会显示数据源（PHONE / WATCH）与手机往返延迟
+
+---
+
+## 目录结构
+
+```
+cockpit-watch/
+├── watch/                 # 手表端 Vela 快应用
+│   ├── src/
+│   │   ├── manifest.json
+│   │   ├── pages/index/index.ux   # 全部页面与逻辑
+│   │   └── common/images/         # HUD 底图、光晕、二维码、图标
+│   ├── tools/gen_assets.py        # 生成 HUD 素材 / 图标
+│   ├── tools/gen_hud.py           # 生成 HUD 底图与预览
+│   └── package.json
+├── phone/                 # 手机端 Android 数据桥
+│   ├── src/com/dsh/cockpit/
+│   │   ├── MainActivity.java      # 状态页 + 权限页
+│   │   ├── BridgeService.java     # 前台服务、GPS、卫星、SDK 上报
+│   │   ├── SkyView.java           # 卫星天空图
+│   │   └── KeepAliveReceiver.java # 开机 / 定时守护
+│   ├── res/drawable/ic_launcher.png
+│   ├── AndroidManifest.xml
+│   └── build.sh
+├── design/                # UI 预览图
+├── docs/PROTOCOL.md       # 通信协议
+├── release/               # 预编译 rpk / apk
+└── README.md
+```
+
+---
+
+## 构建
+
+### 手表端
+
+需要 Node.js 与 `aiot-toolkit`：
+
+```sh
+cd watch
+npm install
+export HOME="$PWD/home"          # aiot-toolkit 需要可写的 HOME
+npx aiot build                   # debug 包
+npx aiot release                 # release 包（需 sign/ 证书）
+```
+
+签名证书放在 `sign/private.pem` 与 `sign/certificate.pem`，且必须与手机 APK 使用同一套。
+
+### 手机端
+
+需要 Android SDK（platform 33 + build-tools 35）与 JDK：
+
+```sh
+cd phone
+# 小米穿戴 SDK（xms-wearable-lib_1.4_release.aar 中的 classes.jar）放到 libs/xms-wearable.jar
+# 官方开发包：https://cdn.cnbj3-fusion.fds.api.mi-img.com/quickapp-vela/interconnect_dev_test_demo.zip
+export SIGN_DIR=../watch/sign
+./build.sh
+```
+
+> 仓库不包含小米官方的 `xms-wearable-lib`（版权归小米），请从官方 interconnect 开发包获取。
+
+---
+
+## 通信协议
+
+手机 → 手表（每 200 ms）：
+
+```json
+{"t":"p","v":45.2,"lat":30.12,"lon":120.12,"alt":12.0,
+ "ax":0.1,"ay":9.7,"az":0.3,"sat":14,"satUsed":9,
+ "rtt":62,"ok":1,"seq":128,"ts":1765000000000}
+```
+
+手表 → 手机回执：
+
+```json
+{"t":"a","seq":128,"ts":1765000000000}
+```
+
+- `v` 车速 km/h，`sat/satUsed` 卫星数，`rtt` 手机侧往返延迟(ms)，`ts` 发送时间戳
+- 手机收到回执后计算 `RTT = now - ts`，随下一条数据回传，手表显示在状态行
+
+详见 [docs/PROTOCOL.md](docs/PROTOCOL.md)。
+
+---
+
+## 已知限制
+
+- 只在 Xiaomi Watch S4 上开发，S3/S5 未真机验证
+- 部分小米固件只向 C++ 原生应用开放 GPS，JS 快应用拿不到定位 —— 这正是手机数据桥存在的原因
+- 天气依赖 Open-Meteo / BigDataCloud（免 key），需要手表联网
+- 手表温度传感器没有公开 API，「表体温度」无法读取，温度页显示的是室外天气
+- 手机端依赖小米穿戴 App，无法绕过
+- Android 4.4 是最低编译目标，但小米运动健康本身可能要求更高版本
+
+---
+
+## 作者
+
+**SnownyCC**
+
+## License
+
+[MIT](LICENSE)

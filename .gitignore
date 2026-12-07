@@ -1,0 +1,22 @@
+# watch
+watch/node_modules/
+watch/dist/
+watch/build/
+watch/out/
+watch/home/
+watch/sign/
+
+# phone
+phone/build/
+phone/out/
+phone/libs/
+phone/sign/
+
+# misc
+*.pem
+*.p12
+*.jks
+*.apk.idsig
+.DS_Store
+node_modules/
+__pycache__/

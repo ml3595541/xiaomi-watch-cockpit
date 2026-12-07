@@ -1,0 +1,58 @@
+{
+  "package": "com.dsh.cockpit",
+  "name": "行车仪表",
+  "versionName": "1.10.0",
+  "versionCode": 12,
+  "minPlatformVersion": 1000,
+  "icon": "/common/images/logo.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.geolocation"
+    },
+    {
+      "name": "system.sensor"
+    },
+    {
+      "name": "system.fetch"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.vibrator"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.brightness"
+    },
+    {
+      "name": "system.interconnect"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "hapjs.permission.LOCATION"
+    }
+  ],
+  "config": {
+    "designWidth": 466,
+    "logLevel": "log"
+  },
+  "display": {
+    "backgroundColor": "#000000"
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": {
+        "component": "index",
+        "path": "/"
+      }
+    }
+  }
+}

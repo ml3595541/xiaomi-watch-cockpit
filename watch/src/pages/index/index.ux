@@ -1,0 +1,1291 @@
+<template>
+  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+
+    <!-- ============ 温度页 ============ -->
+    <div class="screen {{cTemp}}">
+      <image class="hudBg" src="/common/images/hud-frame.png"></image>
+      <text class="micro microTemp">TEMPERATURE</text>
+      <text class="tempBig">{{outdoorTemp}}</text>
+      <text class="tempSub">{{tempSub}}</text>
+      <text class="tempMeta">{{tempMeta}}</text>
+      <text class="tempRange">{{tempRange}}</text>
+      <text class="tempRetry {{tempRetryClass}}" @click="loadWeather">定位失败 · 点击重试</text>
+    </div>
+
+    <!-- ============ 车速页 ============ -->
+    <div class="screen {{cSpeed}}">
+      <image class="hudBg" src="/common/images/hud-speed.png"></image>
+      <progress class="arc {{arcClass}}" type="arc" percent="{{arcPercent}}"></progress>
+      <image class="glow" src="{{glowSrc}}" style="left:{{glowX}}px; top:{{glowY}}px;"></image>
+      <div class="headDot" style="left:{{headX}}px; top:{{headY}}px;"></div>
+      <div class="flowDot" for="{{flowDots}}" style="left:{{$item.x}}px; top:{{$item.y}}px; opacity:{{$item.op}};"></div>
+
+      <text class="micro">SPEED</text>
+      <text class="speedBig">{{speedText}}</text>
+      <text class="unit">km/h</text>
+      <div class="tripRow" @longpress="resetTrip">
+        <text class="tripLbl">行驶距离</text>
+        <text class="tripVal">{{tripText}}</text>
+      </div>
+      <text class="hudStatus">{{hudStatus}}</text>
+      <text class="gpsHint {{gpsHintClass}}" @click="retryLocation">{{gpsHint}}</text>
+    </div>
+
+    <!-- ============ 海拔页 ============ -->
+    <div class="screen {{cAlt}}">
+      <image class="hudBg" src="/common/images/hud-frame.png"></image>
+      <progress class="altArc" type="arc" percent="{{altPercent}}"></progress>
+      <text class="micro">ALTITUDE</text>
+      <text class="altBig">{{altText}}</text>
+      <text class="unit">m</text>
+      <text class="gps">{{altStatus}}</text>
+    </div>
+
+    <!-- ============ 数据源页（下滑） ============ -->
+    <div class="screen {{cSrc}}">
+      <text class="micro">数据源</text>
+      <text class="srcNow">{{srcNow}}</text>
+      <text class="srcSub">{{srcSub}}</text>
+
+      <div class="segRow">
+        <div class="seg {{segAuto}}" @click="setMode('auto')">
+          <text class="segText">自动</text>
+        </div>
+        <div class="seg {{segWatch}}" @click="setMode('watch')">
+          <text class="segText">手表</text>
+        </div>
+        <div class="seg {{segPhone}}" @click="setMode('phone')">
+          <text class="segText">手机</text>
+        </div>
+      </div>
+
+      <text class="srcLine">手表 GPS：{{watchState}}</text>
+      <text class="srcLine">手机连接：{{phoneState}}</text>
+      <text class="srcHint">下滑进入 · 上滑返回</text>
+    </div>
+
+    <!-- ============ 下载页（上滑） ============ -->
+    <div class="screen {{cQr}}">
+      <image class="hudBg" src="/common/images/hud-frame.png"></image>
+      <text class="micro">DOWNLOAD</text>
+      <div class="qrCard">
+        <image class="qrImg" src="/common/images/qr-download.png"></image>
+      </div>
+      <text class="qrTitle">手机端 App</text>
+      <text class="qrAuthor">作者 SnownyCC</text>
+      <text class="qrHint">下滑返回 · 扫码下载</text>
+    </div>
+
+    <!-- ============ 页码 ============ -->
+    <div class="{{dotsClass}}">
+      <div class="{{d0}}" @click="goPage(0)"></div>
+      <div class="{{d1}}" @click="goPage(1)"></div>
+      <div class="{{d2}}" @click="goPage(2)"></div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 466px;
+    height: 466px;
+    background-color: #000000;
+  }
+
+  .screen {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 466px;
+    height: 466px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .show {
+    display: flex;
+  }
+
+  .hide {
+    display: none;
+  }
+
+  .hudBg {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 466px;
+    height: 466px;
+  }
+
+  .hudStatus {
+    font-size: 13px;
+    color: #22d3ee;
+    margin-top: 10px;
+  }
+
+  .arc {
+    position: absolute;
+    left: 19px;
+    top: 19px;
+    width: 428px;
+    height: 428px;
+    stroke-width: 12px;
+    start-angle: 225deg;
+    total-angle: 270deg;
+    radius: 204px;
+    center-x: 214px;
+    center-y: 214px;
+    layer-color: #10161c;
+  }
+
+  .arc-green {
+    color: #00e676;
+  }
+
+  .arc-yellow {
+    color: #ffc400;
+  }
+
+  .arc-red {
+    color: #ff3b30;
+  }
+
+  .altArc {
+    position: absolute;
+    left: 19px;
+    top: 19px;
+    width: 428px;
+    height: 428px;
+    stroke-width: 5px;
+    start-angle: 225deg;
+    total-angle: 270deg;
+    radius: 204px;
+    center-x: 214px;
+    center-y: 214px;
+    layer-color: #15181d;
+    color: #5b8cff;
+  }
+
+  .glow {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+  }
+
+  .headDot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: #ffffff;
+  }
+
+  .flowDot {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: #ffffff;
+  }
+
+  .micro {
+    font-size: 13px;
+    color: #22d3ee;
+    margin-bottom: 6px;
+  }
+
+  .speedBig {
+    font-size: 176px;
+    color: #ffffff;
+  }
+
+  .unit {
+    font-size: 20px;
+    color: #7fb3c0;
+  }
+
+  .tripRow {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 14px;
+  }
+
+  .tripLbl {
+    font-size: 16px;
+    color: #22d3ee;
+  }
+
+  .tripVal {
+    font-size: 32px;
+    color: #ffffff;
+    margin-left: 10px;
+  }
+
+  .gpsHint {
+    font-size: 17px;
+    color: #7a8088;
+    margin-top: 12px;
+  }
+
+  .gpsHintErr {
+    font-size: 17px;
+    color: #ff9f43;
+    margin-top: 12px;
+  }
+
+  .gpsHintHide {
+    display: none;
+  }
+
+  .tempRetry {
+    font-size: 20px;
+    color: #ff9f43;
+    margin-top: 14px;
+  }
+
+  .gps {
+    font-size: 13px;
+    color: #6e747c;
+    margin-top: 8px;
+  }
+
+  .microTemp {
+    font-size: 17px;
+    margin-bottom: 10px;
+  }
+
+  .tempBig {
+    font-size: 160px;
+    color: #ffffff;
+  }
+
+  .tempSub {
+    font-size: 26px;
+    color: #b6bcc4;
+    margin-top: 10px;
+  }
+
+  .tempMeta {
+    font-size: 26px;
+    color: #aeb4bc;
+    margin-top: 12px;
+  }
+
+  .tempRange {
+    font-size: 20px;
+    color: #8a9098;
+    margin-top: 12px;
+  }
+
+  .altBig {
+    font-size: 116px;
+    color: #ffffff;
+  }
+
+  .srcNow {
+    font-size: 46px;
+    color: #ffffff;
+    margin-top: 4px;
+  }
+
+  .srcSub {
+    font-size: 18px;
+    color: #9aa0a8;
+    margin-top: 8px;
+  }
+
+  .segRow {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 26px;
+  }
+
+  .seg {
+    width: 104px;
+    height: 52px;
+    margin-left: 6px;
+    margin-right: 6px;
+    border-radius: 26px;
+    justify-content: center;
+    align-items: center;
+    background-color: #1c2026;
+    border-width: 1px;
+    border-color: #2c3138;
+  }
+
+  .seg-on {
+    background-color: #1f3a2c;
+    border-color: #00e676;
+  }
+
+  .segText {
+    font-size: 20px;
+    color: #e6e8eb;
+  }
+
+  .srcLine {
+    font-size: 17px;
+    color: #7a8088;
+    margin-top: 10px;
+  }
+
+  .srcHint {
+    font-size: 14px;
+    color: #565c64;
+    margin-top: 18px;
+  }
+
+  .qrCard {
+    width: 240px;
+    height: 240px;
+    border-radius: 12px;
+    background-color: #ffffff;
+    justify-content: center;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .qrImg {
+    width: 222px;
+    height: 222px;
+  }
+
+  .qrTitle {
+    font-size: 22px;
+    color: #ffffff;
+    margin-top: 14px;
+  }
+
+  .qrAuthor {
+    font-size: 17px;
+    color: #22d3ee;
+    margin-top: 6px;
+  }
+
+  .qrHint {
+    font-size: 13px;
+    color: #6e747c;
+    margin-top: 10px;
+  }
+
+  .dots {
+    position: absolute;
+    left: 0px;
+    bottom: 30px;
+    width: 466px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    margin-left: 6px;
+    margin-right: 6px;
+    background-color: #3a3f46;
+  }
+
+  .dot-on {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    margin-left: 6px;
+    margin-right: 6px;
+    background-color: #ffffff;
+  }
+</style>
+
+<script>
+import geolocation from '@system.geolocation'
+import sensor from '@system.sensor'
+import fetch from '@system.fetch'
+import storage from '@system.storage'
+import vibrator from '@system.vibrator'
+import prompt from '@system.prompt'
+import brightness from '@system.brightness'
+import interconnect from '@system.interconnect'
+
+
+const A0 = 225          // 起始角（以 12 点为 0°，顺时针）
+const SWEEP = 270
+const VMAX = 200
+const CX = 233
+const CY = 233
+const R_ARC = 204
+
+export default {
+  private: {
+    pageIndex: 1,
+    cTemp: 'hide',
+    cSpeed: 'show',
+    cAlt: 'hide',
+    cSrc: 'hide',
+    cQr: 'hide',
+    dotsClass: 'dots',
+    sourceMode: 'auto',
+    srcNow: '自动',
+    srcSub: '等待数据…',
+    watchState: '无信号',
+    phoneState: '未连接',
+    segAuto: 'seg seg-on',
+    segWatch: 'seg',
+    segPhone: 'seg',
+    d0: 'dot',
+    d1: 'dot-on',
+    d2: 'dot',
+
+    speedText: '0',
+    arcPercent: 0,
+    arcClass: 'arc-green',
+    glowSrc: '/common/images/glow-green.png',
+    glowX: 173,
+    glowY: 173,
+    headX: 179,
+    headY: 179,
+    flowDots: [],
+    tripText: '0 m',
+    hudStatus: 'SAT 0/0  ·  SRC NONE',
+    satCount: 0,
+    satUsed: 0,
+    phoneRtt: -1,
+    gpsHint: 'GPS 搜索中…',
+    gpsHintClass: 'gpsHint',
+    tempRetryClass: 'hide',
+
+    altText: '--',
+    altPercent: 0,
+    altStatus: 'GPS 搜索中…',
+
+    outdoorTemp: '--°',
+    tempSub: '正在定位…',
+    tempMeta: '',
+    tempRange: ''
+  },
+
+  onInit() {
+    this.phase = 0
+    this.headAngle = A0
+    this.cityName = ''
+    this.weatherText = ''
+    this.feels = null
+    this.humidity = null
+    this.lat = null
+    this.lon = null
+    this.hasPressure = false
+
+    this.tripMeters = 0
+    this.lastFix = null
+    this.gpsOk = false
+    this.phoneAt = 0
+    this.watchAt = 0
+    this.phoneLocated = false
+    this.phoneLinked = false
+    this.startFlow()
+    this.loadSourceMode()
+    this.initPhone()
+    this.startSourceTimer()
+    this.startGpsWatchdog()
+    this.loadTrip()
+    this.startTripSaver()
+    this.subscribeGeo()
+    this.subscribePressure()
+    this.loadWeather()
+    this.startWeatherRefresh()
+  },
+
+  onShow() {
+    this.keepScreenOn(true)
+    this.startFlow()
+  },
+
+  onHide() {
+    this.keepScreenOn(false)
+    this.stopFlow()
+    this.saveTrip()
+  },
+
+  onDestroy() {
+    this.keepScreenOn(false)
+    this.saveTrip()
+    this.stopTripSaver()
+    this.stopFlow()
+    if (this.srcTimer) {
+      clearInterval(this.srcTimer)
+      this.srcTimer = null
+    }
+    if (this.weatherTimer) {
+      clearInterval(this.weatherTimer)
+      this.weatherTimer = null
+    }
+    try {
+      geolocation.unsubscribe()
+    } catch (e) {}
+    try {
+      sensor.unsubscribePressure()
+    } catch (e) {}
+  },
+
+  /* ---------------- 手势 ---------------- */
+
+  onTouchStart(e) {
+    const t = e.touches && e.touches[0]
+    if (t) {
+      this.touchX = t.clientX
+      this.touchY = t.clientY
+    }
+  },
+
+  onTouchEnd(e) {
+    if (this.touchX == null) {
+      return
+    }
+    const t = e.changedTouches && e.changedTouches[0]
+    const sx = this.touchX
+    const sy = this.touchY
+    this.touchX = null
+    if (!t) {
+      return
+    }
+    const dx = t.clientX - sx
+    const dy = t.clientY - sy
+    if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      if (dy > 0) {
+        if (this.pageIndex === 4) {
+          this.goPage(1)                  // 下载页下滑 → 返回车速
+        } else {
+          this.goPage(3)                  // 下滑 → 数据源
+        }
+      } else {
+        if (this.pageIndex !== 4) {
+          this.goPage(4)                  // 上滑 → 下载页
+        }
+      }
+      return
+    }
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (this.pageIndex >= 3) {
+        return
+      }
+      if (dx < 0) {
+        this.goPage(this.pageIndex + 1)   // 左滑 → 下一页（海拔）
+      } else {
+        this.goPage(this.pageIndex - 1)   // 右滑 → 上一页（温度）
+      }
+    }
+  },
+
+  goPage(i) {
+    let idx = i
+    if (idx < 0) {
+      idx = 0
+    }
+    if (idx > 4) {
+      idx = 4
+    }
+    this.pageIndex = idx
+    this.cTemp = idx === 0 ? 'show' : 'hide'
+    this.cSpeed = idx === 1 ? 'show' : 'hide'
+    this.cAlt = idx === 2 ? 'show' : 'hide'
+    this.cSrc = idx === 3 ? 'show' : 'hide'
+    this.cQr = idx === 4 ? 'show' : 'hide'
+    this.dotsClass = idx >= 3 ? 'hide' : 'dots'
+    this.d0 = idx === 0 ? 'dot-on' : 'dot'
+    this.d1 = idx === 1 ? 'dot-on' : 'dot'
+    this.d2 = idx === 2 ? 'dot-on' : 'dot'
+    if (idx === 1) {
+      this.tickFlow()
+    }
+    if (idx === 3) {
+      this.refreshSource()
+    }
+  },
+
+  /* ---------------- 车速（GPS） ---------------- */
+
+  subscribeGeo() {
+    try {
+      geolocation.subscribe({
+        callback: (d) => {
+          if (d.speed != null) {
+            this.watchAt = Date.now()
+            if (this.acceptWatch()) {
+              this.markGpsOk()
+              this.accumulate(d.speed)
+              this.setSpeed(d.speed * 3.6)
+            }
+          }
+          if (!this.hasPressure && d.altitude != null) {
+            this.setAltitude(d.altitude)
+          }
+        },
+        fail: (e, code) => {
+          this.altStatus = 'GPS 不可用'
+          this.markGpsFail(code)
+        }
+      })
+    } catch (e) {}
+  },
+
+  /* ---------------- 手机数据（interconnect） ---------------- */
+
+  initPhone() {
+    try {
+      const connect = interconnect.instance()
+      this.connect = connect
+      connect.onmessage = (msg) => {
+        let d = msg && msg.data
+        if (typeof d === 'string') {
+          try {
+            d = JSON.parse(d)
+          } catch (e) {
+            return
+          }
+        }
+        if (!d || d.t !== 'p') {
+          return
+        }
+        if (typeof d.rtt === 'number' && d.rtt >= 0) {
+          this.phoneRtt = d.rtt
+          this.updateHud()
+        }
+        if (typeof d.sat === 'number') {
+          this.satCount = d.sat
+          this.satUsed = typeof d.satUsed === 'number' ? d.satUsed : 0
+          this.updateHud()
+        }
+        if (typeof d.v === 'number') {
+          this.phoneLinked = true
+          this.phoneAt = Date.now()
+          if (this.acceptPhone()) {
+            this.markGpsOk()
+            this.accumulate(d.v / 3.6)
+            this.setSpeed(d.v)
+          }
+        }
+        if (d.ok && typeof d.lat === 'number' && typeof d.lon === 'number' && d.lat !== 0) {
+          const first = !this.phoneLocated
+          this.phoneLocated = true
+          this.lat = d.lat
+          this.lon = d.lon
+          if (first) {
+            this.fetchWeather(d.lat, d.lon)
+            this.fetchCity(d.lat, d.lon)
+          }
+        }
+        // 回执：让手机端计算往返延迟
+        try {
+          if (this.connect) {
+            this.connect.send({
+              data: { t: 'a', seq: d.seq || 0, ts: d.ts || 0 }
+            })
+          }
+        } catch (e) {}
+      }
+      connect.onopen = () => {
+        this.phoneLinked = true
+      }
+      connect.onclose = () => {
+        this.phoneLinked = false
+      }
+    } catch (e) {}
+  },
+
+  /* ---------------- 数据源切换 ---------------- */
+
+  acceptPhone() {
+    return this.sourceMode !== 'watch'
+  },
+
+  acceptWatch() {
+    if (this.sourceMode === 'phone') {
+      return false
+    }
+    if (this.sourceMode === 'auto' && this.phoneAt && (Date.now() - this.phoneAt) < 5000) {
+      return false
+    }
+    return true
+  },
+
+  setMode(m) {
+    this.sourceMode = m
+    this.segAuto = m === 'auto' ? 'seg seg-on' : 'seg'
+    this.segWatch = m === 'watch' ? 'seg seg-on' : 'seg'
+    this.segPhone = m === 'phone' ? 'seg seg-on' : 'seg'
+    this.saveSourceMode()
+    this.refreshSource()
+    if (m === 'watch') {
+      try {
+        geolocation.getLocation({
+          timeout: 8000,
+          success: (d) => {
+            if (d && d.latitude != null) {
+              this.watchAt = Date.now()
+              this.markGpsOk()
+            }
+          },
+          fail: () => {}
+        })
+      } catch (e) {}
+    }
+  },
+
+  effectiveSource() {
+    const now = Date.now()
+    const phoneFresh = this.phoneAt && (now - this.phoneAt) < 8000
+    const watchFresh = this.watchAt && (now - this.watchAt) < 8000
+    if (this.sourceMode === 'phone') {
+      return phoneFresh ? 'phone' : 'none'
+    }
+    if (this.sourceMode === 'watch') {
+      return watchFresh ? 'watch' : 'none'
+    }
+    return phoneFresh ? 'phone' : (watchFresh ? 'watch' : 'none')
+  },
+
+  updateHud() {
+    const src = this.effectiveSource()
+    const name = src === 'phone' ? 'PHONE' : (src === 'watch' ? 'WATCH' : 'NONE')
+    const ms = (this.phoneRtt != null && this.phoneRtt >= 0)
+      ? '  ·  ' + Math.round(this.phoneRtt) + 'ms' : ''
+    this.hudStatus = 'SAT ' + this.satCount + '/' + this.satUsed + '  ·  SRC ' + name + ms
+  },
+
+  refreshSource() {
+    const now = Date.now()
+    const phoneFresh = this.phoneAt && (now - this.phoneAt) < 8000
+    const watchFresh = this.watchAt && (now - this.watchAt) < 8000
+    const src = this.effectiveSource()
+    this.updateHud()
+    this.srcNow = src === 'phone' ? '手机 GPS' : (src === 'watch' ? '手表 GPS' : '无信号')
+    if (src === 'phone') {
+      this.srcSub = '手机数据 ' + Math.max(0, Math.round((now - this.phoneAt) / 1000)) + ' 秒前'
+    } else if (src === 'watch') {
+      this.srcSub = '手表定位 ' + Math.max(0, Math.round((now - this.watchAt) / 1000)) + ' 秒前'
+    } else {
+      this.srcSub = '等待数据…'
+    }
+    this.watchState = watchFresh ? '已定位' : '无信号'
+    this.phoneState = phoneFresh ? '已连接' : (this.phoneLinked ? '已连接 · 无数据' : '未连接')
+  },
+
+  loadSourceMode() {
+    try {
+      storage.get({
+        key: 'src_mode',
+        success: (res) => {
+          let v = res
+          if (res && typeof res === 'object' && res.data != null) {
+            v = res.data
+          }
+          if (v === 'auto' || v === 'watch' || v === 'phone') {
+            this.setMode(v)
+          }
+        }
+      })
+    } catch (e) {}
+  },
+
+  saveSourceMode() {
+    try {
+      storage.set({ key: 'src_mode', value: this.sourceMode })
+    } catch (e) {}
+  },
+
+  startSourceTimer() {
+    if (this.srcTimer) {
+      return
+    }
+    this.srcTimer = setInterval(() => {
+      this.updateHud()
+      if (this.pageIndex === 3) {
+        this.refreshSource()
+      }
+    }, 1000)
+  },
+
+  /* ---------------- 定位状态 ---------------- */
+
+  keepScreenOn(on) {
+    try {
+      brightness.setKeepScreenOn({ keepScreenOn: on })
+    } catch (e) {}
+  },
+
+  startGpsWatchdog() {
+    this.gpsWatchdog = setTimeout(() => {
+      const phoneFresh = this.phoneAt && (Date.now() - this.phoneAt) < 8000
+      if (!this.gpsOk && !phoneFresh) {
+        this.markGpsFail('timeout')
+      }
+    }, 12000)
+  },
+
+  markGpsOk() {
+    if (this.gpsOk) {
+      return
+    }
+    this.gpsOk = true
+    this.gpsHintClass = 'gpsHintHide'
+    if (this.gpsWatchdog) {
+      clearTimeout(this.gpsWatchdog)
+      this.gpsWatchdog = null
+    }
+  },
+
+  markGpsFail(code) {
+    this.gpsOk = false
+    let msg = '未获取 GPS · 点击重试'
+    if (code === 201) {
+      msg = '定位权限被拒绝 · 点击重试'
+    } else if (code === 203) {
+      msg = '设备不支持定位'
+    } else if (code === 204) {
+      msg = '定位超时 · 点击重试'
+    }
+    this.gpsHint = msg
+    this.gpsHintClass = 'gpsHintErr'
+  },
+
+  retryLocation() {
+    if (this.gpsOk) {
+      return
+    }
+    this.gpsHint = '正在重新定位…'
+    this.gpsHintClass = 'gpsHint'
+    try {
+      prompt.showToast({ message: '正在重新定位，请到室外空旷处', duration: 2000 })
+    } catch (e) {}
+    this.loadWeather()
+    try {
+      geolocation.getLocation({
+        timeout: 8000,
+        success: (d) => {
+          if (d && d.latitude != null) {
+            this.markGpsOk()
+            this.loadWeather()
+          }
+        },
+        fail: (e, code) => {
+          this.markGpsFail(code)
+        }
+      })
+    } catch (e) {}
+  },
+
+  /* ---------------- 行驶距离 ---------------- */
+
+  accumulate(speedMs) {
+    const now = Date.now()
+    if (this.lastFix != null) {
+      const dt = (now - this.lastFix) / 1000
+      if (dt > 0 && dt < 10 && speedMs > 0.6) {
+        this.tripMeters += speedMs * dt
+      }
+    }
+    this.lastFix = now
+    this.refreshTrip()
+  },
+
+  refreshTrip() {
+    const m = this.tripMeters || 0
+    if (m < 1000) {
+      this.tripText = Math.round(m) + ' m'
+    } else {
+      this.tripText = (m / 1000).toFixed(1) + ' km'
+    }
+  },
+
+  resetTrip() {
+    this.tripMeters = 0
+    this.tripText = '0 m'
+    this.saveTrip()
+    try {
+      vibrator.vibrate({ mode: 'short' })
+    } catch (e) {}
+    try {
+      prompt.showToast({ message: '行驶距离已清零', duration: 1500 })
+    } catch (e) {}
+  },
+
+  loadTrip() {
+    try {
+      storage.get({
+        key: 'trip_meters',
+        success: (res) => {
+          let v = res
+          if (res && typeof res === 'object' && res.data != null) {
+            v = res.data
+          }
+          const n = parseFloat(v)
+          if (!isNaN(n) && n >= 0) {
+            this.tripMeters = n
+            this.refreshTrip()
+          }
+        }
+      })
+    } catch (e) {}
+  },
+
+  saveTrip() {
+    try {
+      storage.set({ key: 'trip_meters', value: '' + Math.round(this.tripMeters || 0) })
+    } catch (e) {}
+  },
+
+  startTripSaver() {
+    if (this.tripTimer) {
+      return
+    }
+    this.tripTimer = setInterval(() => {
+      this.saveTrip()
+    }, 15000)
+  },
+
+  stopTripSaver() {
+    if (this.tripTimer) {
+      clearInterval(this.tripTimer)
+      this.tripTimer = null
+    }
+  },
+
+  setSpeed(kmh) {
+    let v = kmh
+    if (v < 0) {
+      v = 0
+    }
+    if (v > VMAX) {
+      v = VMAX
+    }
+    this.speedText = '' + Math.round(v)
+    this.arcPercent = v / VMAX * 100
+
+    if (v < 70) {
+      this.arcClass = 'arc-green'
+      this.glowSrc = '/common/images/glow-green.png'
+    } else if (v <= 120) {
+      this.arcClass = 'arc-yellow'
+      this.glowSrc = '/common/images/glow-yellow.png'
+    } else {
+      this.arcClass = 'arc-red'
+      this.glowSrc = '/common/images/glow-red.png'
+    }
+
+    const ang = A0 + SWEEP * v / VMAX
+    this.headAngle = ang
+    const rad = ang * Math.PI / 180
+    const x = CX + R_ARC * Math.sin(rad)
+    const y = CY - R_ARC * Math.cos(rad)
+    this.glowX = Math.round(x - 60)
+    this.glowY = Math.round(y - 60)
+    this.headX = Math.round(x - 6)
+    this.headY = Math.round(y - 6)
+  },
+
+  tickFlow() {
+    if (this.pageIndex !== 1) {
+      return
+    }
+    this.phase = (this.phase + 6) % 100000
+    const span = this.headAngle - A0
+    if (span < 14) {
+      if (this.flowDots.length > 0) {
+        this.flowDots = []
+      }
+      return
+    }
+    const n = 5
+    const dots = []
+    for (let i = 0; i < n; i++) {
+      const a = A0 + ((this.phase + i * (span / n)) % span)
+      const rad = a * Math.PI / 180
+      const x = CX + R_ARC * Math.sin(rad)
+      const y = CY - R_ARC * Math.cos(rad)
+      dots.push({
+        x: Math.round(x - 3),
+        y: Math.round(y - 3),
+        op: 0.85 - i * 0.1
+      })
+    }
+    this.flowDots = dots
+  },
+
+  startFlow() {
+    if (this.flowTimer) {
+      return
+    }
+    this.flowTimer = setInterval(() => {
+      this.tickFlow()
+    }, 130)
+  },
+
+  stopFlow() {
+    if (this.flowTimer) {
+      clearInterval(this.flowTimer)
+      this.flowTimer = null
+    }
+  },
+
+  /* ---------------- 海拔（气压计） ---------------- */
+
+  subscribePressure() {
+    try {
+      sensor.subscribePressure({
+        callback: (r) => {
+          if (r && r.pressure) {
+            this.hasPressure = true
+            const alt = 44330 * (1 - Math.pow(r.pressure / 1013.25, 0.190295))
+            this.setAltitude(alt)
+          }
+        },
+        fail: () => {}
+      })
+    } catch (e) {}
+  },
+
+  setAltitude(a) {
+    if (a == null) {
+      return
+    }
+    if (this.altSmooth == null) {
+      this.altSmooth = a
+    } else {
+      this.altSmooth = this.altSmooth * 0.75 + a * 0.25
+    }
+    let v = this.altSmooth
+    if (v < 0) {
+      v = 0
+    }
+    if (v > 3000) {
+      v = 3000
+    }
+    this.altText = this.group(Math.round(v))
+    this.altPercent = v / 3000 * 100
+    this.altStatus = this.hasPressure ? '气压计 · 实时' : 'GPS 高度'
+  },
+
+  group(n) {
+    const s = '' + n
+    let out = ''
+    let c = 0
+    for (let i = s.length - 1; i >= 0; i--) {
+      out = s[i] + out
+      c++
+      if (c % 3 === 0 && i > 0) {
+        out = ' ' + out
+      }
+    }
+    return out
+  },
+
+  /* ---------------- 室外温度（天气） ---------------- */
+
+  loadWeather() {
+    this.tempRetryClass = 'hide'
+    try {
+      geolocation.getLocation({
+        timeout: 6000,
+        success: (d) => {
+          if (d.latitude != null) {
+            this.lat = d.latitude
+            this.lon = d.longitude
+            this.fetchWeather(d.latitude, d.longitude)
+            this.fetchCity(d.latitude, d.longitude)
+          } else {
+            this.ipLocate()
+          }
+        },
+        fail: () => {
+          this.tempSub = '手表定位不可用，改用网络定位…'
+          this.ipLocate()
+        }
+      })
+    } catch (e) {
+      this.ipLocate()
+    }
+  },
+
+  ipLocate() {
+    try {
+      fetch.fetch({
+        url: 'https://ipwho.is/',
+        responseType: 'json',
+        success: (res) => {
+          let d = res.data
+          if (typeof d === 'string') {
+            try {
+              d = JSON.parse(d)
+            } catch (e) {
+              d = null
+            }
+          }
+          if (d && d.success && d.latitude != null) {
+            this.lat = d.latitude
+            this.lon = d.longitude
+            this.cityName = d.city || ''
+            this.fetchWeather(this.lat, this.lon)
+            this.refreshTempSub()
+          } else {
+            this.ipLocateBackup()
+          }
+        },
+        fail: () => {
+          this.ipLocateBackup()
+        }
+      })
+    } catch (e) {
+      this.ipLocateBackup()
+    }
+  },
+
+  ipLocateBackup() {
+    try {
+      fetch.fetch({
+        url: 'https://ipinfo.io/json',
+        responseType: 'json',
+        success: (res) => {
+          let d = res.data
+          if (typeof d === 'string') {
+            try {
+              d = JSON.parse(d)
+            } catch (e) {
+              d = null
+            }
+          }
+          if (d && d.loc) {
+            const parts = d.loc.split(',')
+            this.lat = parseFloat(parts[0])
+            this.lon = parseFloat(parts[1])
+            this.cityName = d.city || ''
+            this.fetchWeather(this.lat, this.lon)
+            this.refreshTempSub()
+          } else {
+            this.tempSub = '无法获取位置'
+            this.tempRetryClass = 'tempRetry'
+          }
+        },
+        fail: () => {
+          this.tempSub = '无法获取位置'
+          this.tempRetryClass = 'tempRetry'
+        }
+      })
+    } catch (e) {
+      this.tempSub = '无法获取位置'
+      this.tempRetryClass = 'tempRetry'
+    }
+  },
+
+  fetchWeather(lat, lon) {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
+      '&longitude=' + lon +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code' +
+      '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1'
+    try {
+      fetch.fetch({
+        url: url,
+        responseType: 'json',
+        success: (res) => {
+          let d = res.data
+          if (typeof d === 'string') {
+            try {
+              d = JSON.parse(d)
+            } catch (e) {
+              d = null
+            }
+          }
+          if (!d || !d.current) {
+            this.tempSub = '天气数据异常'
+            return
+          }
+          this.outdoorTemp = Math.round(d.current.temperature_2m) + '°'
+          this.weatherText = this.weatherName(d.current.weather_code)
+          this.feels = Math.round(d.current.apparent_temperature)
+          if (d.current.relative_humidity_2m != null) {
+            this.humidity = Math.round(d.current.relative_humidity_2m)
+          }
+          if (d.daily && d.daily.temperature_2m_min && d.daily.temperature_2m_max) {
+            this.tempRange = '今日 ' + Math.round(d.daily.temperature_2m_min[0]) +
+              '° ~ ' + Math.round(d.daily.temperature_2m_max[0]) + '°'
+          }
+          this.refreshTempSub()
+          this.tempRetryClass = 'hide'
+        },
+        fail: () => {
+          this.tempSub = '天气获取失败'
+          this.tempRetryClass = 'tempRetry'
+        }
+      })
+    } catch (e) {
+      this.tempSub = '网络不可用'
+    }
+  },
+
+  fetchCity(lat, lon) {
+    const url = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+      lat + '&longitude=' + lon + '&localityLanguage=zh'
+    try {
+      fetch.fetch({
+        url: url,
+        responseType: 'json',
+        success: (res) => {
+          let d = res.data
+          if (typeof d === 'string') {
+            try {
+              d = JSON.parse(d)
+            } catch (e) {
+              d = null
+            }
+          }
+          if (d) {
+            this.cityName = d.city || d.locality || ''
+            this.refreshTempSub()
+          }
+        },
+        fail: () => {}
+      })
+    } catch (e) {}
+  },
+
+  refreshTempSub() {
+    const city = this.cityName ? this.cityName + ' · ' : ''
+    this.tempSub = city + (this.weatherText || '')
+    let meta = ''
+    if (this.feels != null) {
+      meta = '体感 ' + this.feels + '°'
+    }
+    if (this.humidity != null) {
+      meta = meta ? meta + ' · 湿度 ' + this.humidity + '%' : '湿度 ' + this.humidity + '%'
+    }
+    this.tempMeta = meta
+  },
+
+  startWeatherRefresh() {
+    if (this.weatherTimer) {
+      return
+    }
+    this.weatherTimer = setInterval(() => {
+      if (this.lat != null) {
+        this.fetchWeather(this.lat, this.lon)
+      }
+    }, 600000)
+  },
+
+  weatherName(code) {
+    if (code === 0) return '晴'
+    if (code === 1) return '晴间多云'
+    if (code === 2) return '多云'
+    if (code === 3) return '阴'
+    if (code === 45 || code === 48) return '雾'
+    if (code >= 51 && code <= 57) return '毛毛雨'
+    if (code >= 61 && code <= 67) return '雨'
+    if (code >= 71 && code <= 77) return '雪'
+    if (code >= 80 && code <= 82) return '阵雨'
+    if (code === 85 || code === 86) return '阵雪'
+    if (code >= 95) return '雷阵雨'
+    return '多云'
+  },
+}
+</script>
