@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.1.11.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Install: watch `release/com.dsh.cockpit.release.1.12.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -37,9 +37,9 @@ every 200 ms, reporting round-trip latency back to the watch.
 | --- | --- | --- |
 | ![speed](design/ui-326/01-speed.png) | ![alt](design/ui-326/02-altitude.png) | ![temp](design/ui-326/03-temperature.png) |
 
-| 数据源 | 下载 |
-| --- | --- |
-| ![source](design/ui-326/04-source.png) | ![qr](design/ui-326/05-download.png) |
+| 数据源 | 下载 | 校准 |
+| --- | --- | --- |
+| ![source](design/ui-326/04-source.png) | ![qr](design/ui-326/05-download.png) | ![cal](design/ui-326/06-calibration.png) |
 
 ## 功能
 
@@ -47,8 +47,9 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - **车速页**：HUD 科技风表盘，外圈速度弧（<70 绿 / 70–120 黄 / >120 红），光点沿弧流动，
   大号车速、行驶距离（长按清零）、状态行 `SAT 14/9 · SRC PHONE · 62ms`
+- **右滑**：速度校准页，按五个区间分别设置显示速度补正
+- **再右滑**：当前地点温度 + 天气（温度 / 体感 / 湿度 / 今日范围）
 - **左滑**：海拔（气压计换算，GPS 高度兜底），0–3000 m 比例弧
-- **右滑**：当前地点温度 + 天气（温度 / 体感 / 湿度 / 今日范围），Open-Meteo + 逆地理城市名
 - **下滑**：数据源页，显示当前用手机还是手表 GPS，可切换「自动 / 手表 / 手机」，设置持久化
 - **上滑**：下载页，扫描二维码下载手机端 App，附作者署名
 
@@ -79,6 +80,22 @@ every 200 ms, reporting round-trip latency back to the watch.
 3. 手机需安装「小米运动健康 / 小米穿戴」并与手表保持连接
 
 ---
+
+## 速度校准
+
+GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校准」，按五个区间分别设置补正值（0–30 km/h）：
+
+| 区间 (GPS) | 作用 |
+| --- | --- |
+| 10 – 30 | 该区间显示速度 += 校准值 |
+| 30 – 60 | 同上 |
+| 60 – 90 | 同上 |
+| 90 – 120 | 同上 |
+| 120 – 150 | 同上 |
+
+- 区间按**原始 GPS 速度**判断，显示速度 = GPS 速度 + 对应校准值
+- 用 `−` / `+` 调整，范围 0–30，自动保存到 `storage`
+- 校准只影响显示（表盘数字、速度弧、颜色区间），不影响里程累计
 
 ## 定位说明
 
@@ -122,7 +139,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.11.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.12.0.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 
