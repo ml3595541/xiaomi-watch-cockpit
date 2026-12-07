@@ -21,6 +21,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 - Install: watch `release/com.dsh.cockpit.release.1.11.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
+- The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
 - Author: SnownyCC · License: MIT
 
 ## 效果预览
@@ -78,6 +79,13 @@ every 200 ms, reporting round-trip latency back to the watch.
 3. 手机需安装「小米运动健康 / 小米穿戴」并与手表保持连接
 
 ---
+
+## 定位说明
+
+- 手表端可获取定位，也可配合手机端 app 使用获取 GPS 定位
+- 手机端可安装在车机上，获取车机端的 GPS 定位数据
+- 如安装在车机端，**请一定安装小米运动健康，并用小米运动健康连接手表**，不然无法获取数据
+- 部分手表端固件无法获取 GPS 定位，请配合使用手机端软件获取
 
 ## 兼容性（小米手表 S3 / S4 / S5）
 
@@ -212,7 +220,7 @@ export SIGN_DIR=../watch/sign
 ## 已知限制
 
 - 只在 Xiaomi Watch S4 上开发，S3/S5 未真机验证
-- 部分小米固件只向 C++ 原生应用开放 GPS，JS 快应用拿不到定位 —— 这正是手机数据桥存在的原因
+- 部分手表端固件无法获取 GPS 定位，请配合使用手机端软件获取
 - 天气依赖 Open-Meteo / BigDataCloud（免 key），需要手表联网
 - 手表温度传感器没有公开 API，「表体温度」无法读取，温度页显示的是室外天气
 - 手机端依赖小米穿戴 App，无法绕过
