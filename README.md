@@ -1,6 +1,6 @@
-# 小米手表行车仪表 · Cockpit for Xiaomi Watch
+# 小米手表改汽车HUD仪表 · Cockpit for Xiaomi Watch
 
-> 一个跑在小米手表上的圆形行车仪表快应用（Vela / HyperOS），配套 Android 数据桥 App。
+> 把小米手表变成汽车 HUD 仪表：一个跑在手表上的圆形仪表快应用（Vela / HyperOS），配套 Android 数据桥 App。
 > 作者：**SnownyCC**
 
 手表端显示车速、海拔、天气与行驶距离；手机端读取 GPS / 卫星 / 加速度，通过小米穿戴
