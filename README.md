@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.1.14.1.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Install: watch `release/com.dsh.cockpit.release.1.15.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -83,16 +83,21 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 ---
 
-## 关于横屏
+## 横屏布局（车速 + 校准）
 
-尝试过两种方案，均受平台限制：
+车速页**双击**在正常布局和横屏布局之间切换（状态持久化）。横屏不是 `transform`（Vela 真机上旋转会被裁切，
+已验证不可用），而是**按旋转后的坐标重做页面**：
 
-1. `transform: rotate(90deg)` 整页旋转：Vela 官方「动画样式」文档虽列了 `rotate`，但实际固件上旋转语义与 CSS 不一致，
-   会出现界面被裁切/错位（真机验证过），社区也明确把 `transform: rotate` 列为禁区
-2. 预旋转素材拼一张横屏页：可行，但只能覆盖单个页面，不是「整个软件横过来」
+- 底图预旋转 90°（顺时针）
+- 所有静态文字（标题、刻度、按钮、提示）预渲染成旋转后的图片
+- 动态数字用旋转好的 0–9 图片按位拼接（速度、校准值）
+- 按钮是真实的透明触控区，按旋转后的坐标摆放，点击没有偏移
 
-目前横屏功能已移除，保持正常布局稳定可用。若后续要做，只能把每个页面按旋转后坐标重做（底图旋转 + 文字图片化），
-动态中文（城市名等）在横屏下无法显示。
+目前横屏覆盖 **车速页 + 校准页**（先验证效果，确认后再铺到温度/海拔/数据源/下载）：
+
+| 横屏车速 | 横屏校准 |
+| --- | --- |
+| ![land speed](design/ui-326/08-landscape-speed.png) | ![land cal](design/ui-326/09-landscape-cal.png) |
 
 ## 速度校准
 
@@ -152,7 +157,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.14.1.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.15.0.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 
