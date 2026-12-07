@@ -1,8 +1,8 @@
 {
   "package": "com.dsh.cockpit",
-  "name": "行车仪表",
-  "versionName": "1.10.0",
-  "versionCode": 12,
+  "name": "汽车HUD",
+  "versionName": "1.16.0",
+  "versionCode": 19,
   "minPlatformVersion": 1000,
   "icon": "/common/images/logo.png",
   "deviceTypeList": [

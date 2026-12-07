@@ -12,6 +12,46 @@
       <text class="tempRetry {{tempRetryClass}}" @click="loadWeather">定位失败 · 点击重试</text>
     </div>
 
+    <!-- ============ 速度校准页 ============ -->
+    <div class="screen {{cCal}}">
+      <image class="hudBg" src="/common/images/hud-frame.png"></image>
+      <text class="micro">CALIBRATION</text>
+      <text class="calTitle">速度校准</text>
+
+      <div class="calRow">
+        <text class="calRange">10 – 30</text>
+        <div class="calBtn" @click="calMinus(0)"><text class="calBtnTxt">−</text></div>
+        <text class="calVal">{{cal0}}</text>
+        <div class="calBtn" @click="calPlus(0)"><text class="calBtnTxt">+</text></div>
+      </div>
+      <div class="calRow">
+        <text class="calRange">30 – 60</text>
+        <div class="calBtn" @click="calMinus(1)"><text class="calBtnTxt">−</text></div>
+        <text class="calVal">{{cal1}}</text>
+        <div class="calBtn" @click="calPlus(1)"><text class="calBtnTxt">+</text></div>
+      </div>
+      <div class="calRow">
+        <text class="calRange">60 – 90</text>
+        <div class="calBtn" @click="calMinus(2)"><text class="calBtnTxt">−</text></div>
+        <text class="calVal">{{cal2}}</text>
+        <div class="calBtn" @click="calPlus(2)"><text class="calBtnTxt">+</text></div>
+      </div>
+      <div class="calRow">
+        <text class="calRange">90 – 120</text>
+        <div class="calBtn" @click="calMinus(3)"><text class="calBtnTxt">−</text></div>
+        <text class="calVal">{{cal3}}</text>
+        <div class="calBtn" @click="calPlus(3)"><text class="calBtnTxt">+</text></div>
+      </div>
+      <div class="calRow">
+        <text class="calRange">120 – 150</text>
+        <div class="calBtn" @click="calMinus(4)"><text class="calBtnTxt">−</text></div>
+        <text class="calVal">{{cal4}}</text>
+        <div class="calBtn" @click="calPlus(4)"><text class="calBtnTxt">+</text></div>
+      </div>
+
+      <text class="calHint">显示速度 = GPS 速度 + 校准值 · 自动保存</text>
+    </div>
+
     <!-- ============ 车速页 ============ -->
     <div class="screen {{cSpeed}}">
       <image class="hudBg" src="/common/images/hud-speed.png"></image>
@@ -81,6 +121,7 @@
       <div class="{{d0}}" @click="goPage(0)"></div>
       <div class="{{d1}}" @click="goPage(1)"></div>
       <div class="{{d2}}" @click="goPage(2)"></div>
+      <div class="{{d3}}" @click="goPage(3)"></div>
     </div>
   </div>
 </template>
@@ -370,6 +411,54 @@
     margin-top: 10px;
   }
 
+  .calTitle {
+    font-size: 24px;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+
+  .calRow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 58px;
+  }
+
+  .calRange {
+    width: 130px;
+    font-size: 19px;
+    color: #9aa0a8;
+  }
+
+  .calBtn {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background-color: #1c2026;
+    border-width: 1px;
+    border-color: #2c3138;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .calBtnTxt {
+    font-size: 26px;
+    color: #22d3ee;
+  }
+
+  .calVal {
+    width: 74px;
+    font-size: 28px;
+    color: #ffffff;
+    text-align: center;
+  }
+
+  .calHint {
+    font-size: 12px;
+    color: #6e747c;
+    margin-top: 8px;
+  }
+
   .dots {
     position: absolute;
     left: 0px;
@@ -421,6 +510,7 @@ export default {
   private: {
     pageIndex: 1,
     cTemp: 'hide',
+    cCal: 'hide',
     cSpeed: 'show',
     cAlt: 'hide',
     cSrc: 'hide',
@@ -437,6 +527,12 @@ export default {
     d0: 'dot',
     d1: 'dot-on',
     d2: 'dot',
+    d3: 'dot',
+    cal0: 0,
+    cal1: 0,
+    cal2: 0,
+    cal3: 0,
+    cal4: 0,
 
     speedText: '0',
     arcPercent: 0,
@@ -490,6 +586,7 @@ export default {
     this.startSourceTimer()
     this.startGpsWatchdog()
     this.loadTrip()
+    this.loadCal()
     this.startTripSaver()
     this.subscribeGeo()
     this.subscribePressure()
@@ -536,6 +633,7 @@ export default {
     if (t) {
       this.touchX = t.clientX
       this.touchY = t.clientY
+      this.touchT0 = Date.now()
     }
   },
 
@@ -552,28 +650,29 @@ export default {
     }
     const dx = t.clientX - sx
     const dy = t.clientY - sy
+
     if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.2) {
       if (dy > 0) {
-        if (this.pageIndex === 4) {
+        if (this.pageIndex === 5) {
           this.goPage(1)                  // 下载页下滑 → 返回车速
         } else {
-          this.goPage(3)                  // 下滑 → 数据源
+          this.goPage(4)                  // 下滑 → 数据源
         }
       } else {
-        if (this.pageIndex !== 4) {
-          this.goPage(4)                  // 上滑 → 下载页
+        if (this.pageIndex !== 5) {
+          this.goPage(5)                  // 上滑 → 下载页
         }
       }
       return
     }
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      if (this.pageIndex >= 3) {
+      if (this.pageIndex >= 4) {
         return
       }
       if (dx < 0) {
-        this.goPage(this.pageIndex + 1)   // 左滑 → 下一页（海拔）
+        this.goPage(this.pageIndex + 1)   // 左滑 → 下一页
       } else {
-        this.goPage(this.pageIndex - 1)   // 右滑 → 上一页（温度）
+        this.goPage(this.pageIndex - 1)   // 右滑 → 上一页
       }
     }
   },
@@ -583,23 +682,25 @@ export default {
     if (idx < 0) {
       idx = 0
     }
-    if (idx > 4) {
-      idx = 4
+    if (idx > 5) {
+      idx = 5
     }
     this.pageIndex = idx
     this.cTemp = idx === 0 ? 'show' : 'hide'
     this.cSpeed = idx === 1 ? 'show' : 'hide'
     this.cAlt = idx === 2 ? 'show' : 'hide'
-    this.cSrc = idx === 3 ? 'show' : 'hide'
-    this.cQr = idx === 4 ? 'show' : 'hide'
-    this.dotsClass = idx >= 3 ? 'hide' : 'dots'
+    this.cCal = idx === 3 ? 'show' : 'hide'
+    this.cSrc = idx === 4 ? 'show' : 'hide'
+    this.cQr = idx === 5 ? 'show' : 'hide'
+    this.dotsClass = idx >= 4 ? 'hide' : 'dots'
     this.d0 = idx === 0 ? 'dot-on' : 'dot'
     this.d1 = idx === 1 ? 'dot-on' : 'dot'
     this.d2 = idx === 2 ? 'dot-on' : 'dot'
+    this.d3 = idx === 3 ? 'dot-on' : 'dot'
     if (idx === 1) {
       this.tickFlow()
     }
-    if (idx === 3) {
+    if (idx === 4) {
       this.refreshSource()
     }
   },
@@ -801,7 +902,7 @@ export default {
     }
     this.srcTimer = setInterval(() => {
       this.updateHud()
-      if (this.pageIndex === 3) {
+      if (this.pageIndex === 4) {
         this.refreshSource()
       }
     }, 1000)
@@ -952,8 +1053,118 @@ export default {
     }
   },
 
+  calFor(raw) {
+    if (raw >= 10 && raw < 30) {
+      return this.cal0 || 0
+    }
+    if (raw >= 30 && raw < 60) {
+      return this.cal1 || 0
+    }
+    if (raw >= 60 && raw < 90) {
+      return this.cal2 || 0
+    }
+    if (raw >= 90 && raw < 120) {
+      return this.cal3 || 0
+    }
+    if (raw >= 120 && raw < 150) {
+      return this.cal4 || 0
+    }
+    return 0
+  },
+
+  calPlus(k) {
+    this.adjustCal(k, 1)
+  },
+
+  calMinus(k) {
+    this.adjustCal(k, -1)
+  },
+
+  adjustCal(k, delta) {
+    let v = 0
+    if (k === 0) {
+      v = this.cal0 || 0
+    } else if (k === 1) {
+      v = this.cal1 || 0
+    } else if (k === 2) {
+      v = this.cal2 || 0
+    } else if (k === 3) {
+      v = this.cal3 || 0
+    } else {
+      v = this.cal4 || 0
+    }
+    v += delta
+    if (v < 0) {
+      v = 0
+    }
+    if (v > 30) {
+      v = 30
+    }
+    if (k === 0) {
+      this.cal0 = v
+    } else if (k === 1) {
+      this.cal1 = v
+    } else if (k === 2) {
+      this.cal2 = v
+    } else if (k === 3) {
+      this.cal3 = v
+    } else {
+      this.cal4 = v
+    }
+    this.saveCal()
+    this.refreshCalDigits()
+  },
+
+  saveCal() {
+    try {
+      storage.set({
+        key: 'cal_offsets',
+        value: JSON.stringify([this.cal0, this.cal1, this.cal2, this.cal3, this.cal4])
+      })
+    } catch (e) {}
+  },
+
+  loadCal() {
+    try {
+      storage.get({
+        key: 'cal_offsets',
+        success: (res) => {
+          let v = res
+          if (res && typeof res === 'object' && res.data != null) {
+            v = res.data
+          }
+          let arr = null
+          if (typeof v === 'string') {
+            try {
+              arr = JSON.parse(v)
+            } catch (e) {
+              arr = null
+            }
+          } else if (Object.prototype.toString.call(v) === '[object Array]') {
+            arr = v
+          }
+          if (arr && arr.length === 5) {
+            this.cal0 = Number(arr[0]) || 0
+            this.cal1 = Number(arr[1]) || 0
+            this.cal2 = Number(arr[2]) || 0
+            this.cal3 = Number(arr[3]) || 0
+            this.cal4 = Number(arr[4]) || 0
+            this.refreshCalDigits()
+          }
+        }
+      })
+    } catch (e) {}
+  },
+
   setSpeed(kmh) {
-    let v = kmh
+    let raw = kmh
+    if (raw < 0) {
+      raw = 0
+    }
+    if (raw > VMAX) {
+      raw = VMAX
+    }
+    let v = raw + this.calFor(raw)
     if (v < 0) {
       v = 0
     }
@@ -983,6 +1194,7 @@ export default {
     this.glowY = Math.round(y - 60)
     this.headX = Math.round(x - 6)
     this.headY = Math.round(y - 6)
+
   },
 
   tickFlow() {
@@ -1004,10 +1216,11 @@ export default {
       const rad = a * Math.PI / 180
       const x = CX + R_ARC * Math.sin(rad)
       const y = CY - R_ARC * Math.cos(rad)
+      const op = 0.85 - i * 0.1
       dots.push({
         x: Math.round(x - 3),
         y: Math.round(y - 3),
-        op: 0.85 - i * 0.1
+        op: op
       })
     }
     this.flowDots = dots
