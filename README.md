@@ -14,6 +14,17 @@
 
 ---
 
+
+## 界面截图（326×326）
+
+| 车速 | 海拔 | 温度 |
+| --- | --- | --- |
+| ![speed](design/ui-326/01-speed.png) | ![alt](design/ui-326/02-altitude.png) | ![temp](design/ui-326/03-temperature.png) |
+
+| 数据源 | 下载 |
+| --- | --- |
+| ![source](design/ui-326/04-source.png) | ![qr](design/ui-326/05-download.png) |
+
 ## 功能
 
 ### 手表端（Xiaomi Vela 快应用）
