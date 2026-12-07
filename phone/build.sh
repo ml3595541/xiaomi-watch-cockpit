@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 
-SDK="${SDK_DIR:-../android-sdk}"
+SDK=../android-sdk
 BT="$SDK/build-tools/35.0.0"
 AJ="$SDK/platforms/android-33/android.jar"
 
@@ -30,8 +30,8 @@ zip -q -j build/stage.apk build/dex/classes.dex
 "$BT/zipalign" -f -p 4 build/stage.apk build/aligned.apk
 
 openssl pkcs12 -export \
-  -in "${SIGN_DIR:-./sign}/certificate.pem" \
-  -inkey "${SIGN_DIR:-./sign}/private.pem" \
+  -in ../car-dash/sign/certificate.pem \
+  -inkey ../car-dash/sign/private.pem \
   -out build/cockpit.p12 -name cockpit -passout pass:cockpit
 
 "$BT/apksigner" sign --ks build/cockpit.p12 \

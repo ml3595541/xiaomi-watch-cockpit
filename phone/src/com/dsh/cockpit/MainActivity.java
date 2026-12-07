@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -27,11 +28,13 @@ public class MainActivity extends Activity {
     private static final int REQ_PERM_BASE = 2000;
 
     private LinearLayout statusPage;
+    private LinearLayout explainPage;
     private LinearLayout permPage;
     private TextView tvStatus, tvWatch, tvRtt, tvSend, tvSat, tvSpeed;
-    private TextView tabStatus, tabPerm;
+    private TextView tabStatus, tabPerm, tabExplain;
     private SkyView skyView;
     private Button btnToggle;
+    private TextView tvMi;
     private LinearLayout permList;
 
     private final Handler handler = new Handler();
@@ -110,8 +113,23 @@ public class MainActivity extends Activity {
             }
         });
 
+        tabExplain = new TextView(this);
+        tabExplain.setText("说明");
+        tabExplain.setTextSize(18);
+        tabExplain.setGravity(Gravity.CENTER);
+        tabExplain.setTextColor(0xFF808690);
+        tabExplain.setPadding(0, dp(10), 0, dp(10));
+        tabExplain.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        tabExplain.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                switchPage(2);
+            }
+        });
+
         tabs.addView(tabStatus);
         tabs.addView(tabPerm);
+        tabs.addView(tabExplain);
         root.addView(tabs);
 
         FrameLayout content = new FrameLayout(this);
@@ -121,8 +139,10 @@ public class MainActivity extends Activity {
 
         statusPage = buildStatusPage();
         permPage = buildPermPage();
+        explainPage = buildExplainPage();
         content.addView(statusPage);
         content.addView(permPage);
+        content.addView(explainPage);
         root.addView(content);
         return root;
     }
@@ -167,6 +187,22 @@ public class MainActivity extends Activity {
         tvSpeed.setPadding(0, dp(4), 0, 0);
         page.addView(tvSpeed);
 
+        tvMi = new TextView(this);
+        tvMi.setTextColor(0xFF9AA0A8);
+        tvMi.setTextSize(15);
+        tvMi.setPadding(0, dp(4), 0, 0);
+        page.addView(tvMi);
+
+        Button openMi = new Button(this);
+        openMi.setText("打开小米运动健康");
+        openMi.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openMiFitness();
+            }
+        });
+        page.addView(openMi);
+
         skyView = new SkyView(this);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
@@ -208,6 +244,62 @@ public class MainActivity extends Activity {
         return page;
     }
 
+    private TextView para(String text, int color, boolean bold, float size) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(color);
+        tv.setTextSize(size);
+        if (bold) {
+            tv.setTypeface(Typeface.DEFAULT_BOLD);
+        }
+        tv.setPadding(0, dp(8), 0, 0);
+        tv.setLineSpacing(dp(4), 1f);
+        return tv;
+    }
+
+    private LinearLayout buildExplainPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(20), dp(8), dp(20), dp(12));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, 0, 0, dp(24));
+
+        box.addView(para("使用说明", Color.WHITE, true, 22));
+        box.addView(para("1. 权限", 0xFF22D3EE, true, 18));
+        box.addView(para("必须给手机端足够的权限：定位（始终允许）、后台定位、通知、前台服务、唤醒锁、电池优化白名单。权限页里逐项点开授予即可。", 0xFFB0B6BE, false, 15));
+
+        box.addView(para("2. 操作步骤", 0xFF22D3EE, true, 18));
+        box.addView(para("手机端和手表端同时打开，并确保小米运动健康正常运行。", 0xFFB0B6BE, false, 15));
+        box.addView(para("如果运行不正常，在打开手机端和手表端后，点击跳转小米运动健康点击同步，同步无异常即可使用。", 0xFFFF3B30, true, 15));
+
+        box.addView(para("3. 手表端下载", 0xFF22D3EE, true, 18));
+        final String url = "https://pan.quark.cn/s/cdf114eed4e4?pwd=iLJk";
+        TextView link = para(url, 0xFF4FA3FF, false, 14);
+        link.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, url, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+        box.addView(link);
+
+        box.addView(para("作者：SnownyCC", 0xFF22D3EE, true, 16));
+
+        scroll.addView(box);
+        page.addView(scroll);
+        return page;
+    }
+
     private LinearLayout buildPermPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -244,8 +336,10 @@ public class MainActivity extends Activity {
     private void switchPage(int index) {
         statusPage.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
         permPage.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
+        explainPage.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
         tabStatus.setTextColor(index == 0 ? Color.WHITE : 0xFF808690);
         tabPerm.setTextColor(index == 1 ? Color.WHITE : 0xFF808690);
+        tabExplain.setTextColor(index == 2 ? Color.WHITE : 0xFF808690);
         if (index == 1) {
             refreshPermissions();
         }
@@ -278,6 +372,16 @@ public class MainActivity extends Activity {
         if (btnToggle != null) {
             btnToggle.setText(BridgeService.RUNNING ? "停止" : "启动");
         }
+
+        String mi;
+        if (!BridgeService.MIFIT_INSTALLED) {
+            mi = "小米运动健康：未安装";
+        } else if (BridgeService.SERVICE_OK || BridgeService.MIFIT_RUNNING) {
+            mi = "小米运动健康：已安装 · 运行正常";
+        } else {
+            mi = "小米运动健康：已安装 · 未检测到运行（后台可能被限制）";
+        }
+        tvMi.setText(mi);
 
         tvSat.setText("卫星：" + BridgeService.SAT_COUNT + " 颗，参与定位 " + BridgeService.SAT_USED + " 颗");
         tvSpeed.setText(String.format(java.util.Locale.US, "手机速度：%.1f km/h", BridgeService.SPEED_KMH));
@@ -359,6 +463,18 @@ public class MainActivity extends Activity {
     }
 
     /* ---------------- 动作 ---------------- */
+
+    private void openMiFitness() {
+        Intent intent = getPackageManager().getLaunchIntentForPackage("com.mi.health");
+        if (intent == null) {
+            intent = getPackageManager().getLaunchIntentForPackage("com.xiaomi.wearable");
+        }
+        if (intent != null) {
+            startActivity(intent);
+        } else {
+            Toast.makeText(this, "未安装小米运动健康", Toast.LENGTH_LONG).show();
+        }
+    }
 
     private void ensureLocation() {
         if (Build.VERSION.SDK_INT >= 23

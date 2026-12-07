@@ -1,5 +1,6 @@
 package com.dsh.cockpit;
 
+import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -8,6 +9,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -65,6 +67,9 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     public static volatile List<SatInfo> SATS = new ArrayList<SatInfo>();
     public static volatile double SPEED_KMH = 0;
     public static volatile boolean RUNNING = false;
+    public static volatile boolean MIFIT_INSTALLED = false;
+    public static volatile boolean MIFIT_RUNNING = false;
+    public static volatile boolean SERVICE_OK = false;
 
     public static class SatInfo {
         public final float az;
@@ -120,6 +125,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     public void onCreate() {
         super.onCreate();
         RUNNING = true;
+        checkMiFitness();
         startForegroundCompat();
         acquireWakeLock();
 
@@ -191,6 +197,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
         }
         releaseWakeLock();
         RUNNING = false;
+        SERVICE_OK = false;
         super.onDestroy();
     }
 
@@ -209,6 +216,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
                                 nodeId = nodes.get(0).id;
                                 NODE_NAME = nodes.get(0).name;
                                 WATCH_CONNECTED = true;
+                                SERVICE_OK = true;
                                 requestPermission();
                             } else {
                                 WATCH_CONNECTED = false;
@@ -238,6 +246,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
                     @Override
                     public void onSuccess(Permission[] permissions) {
                         ready = true;
+                        SERVICE_OK = true;
                         STATUS = "已连接手表，正在同步数据";
                         setupMessageListener();
                     }
@@ -471,6 +480,44 @@ public class BridgeService extends Service implements LocationListener, SensorEv
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
+    }
+
+    private void checkMiFitness() {
+        try {
+            PackageManager pm = getPackageManager();
+            boolean installed = false;
+            try {
+                pm.getPackageInfo("com.mi.health", 0);
+                installed = true;
+            } catch (Exception ignored) {
+                try {
+                    pm.getPackageInfo("com.xiaomi.wearable", 0);
+                    installed = true;
+                } catch (Exception ignored2) {
+                }
+            }
+            MIFIT_INSTALLED = installed;
+
+            boolean running = false;
+            try {
+                ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                if (am != null) {
+                    java.util.List<ActivityManager.RunningAppProcessInfo> list = am.getRunningAppProcesses();
+                    if (list != null) {
+                        for (ActivityManager.RunningAppProcessInfo info : list) {
+                            if (info.processName != null && (info.processName.startsWith("com.mi.health")
+                                    || info.processName.startsWith("com.xiaomi.wearable"))) {
+                                running = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            MIFIT_RUNNING = running;
+        } catch (Exception ignored) {
+        }
     }
 
     private void scheduleKeepAlive() {
