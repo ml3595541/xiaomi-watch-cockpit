@@ -1,4 +1,4 @@
-# 汽车HUD（Xiaomi Vela 快应用）v1.16.1
+# 汽车HUD（Xiaomi Vela 快应用）v2.0.0
 
 适配小米手表 S4（466×466 圆屏）的汽车 HUD 仪表：
 

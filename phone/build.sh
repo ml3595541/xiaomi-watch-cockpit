@@ -23,7 +23,7 @@ javac -source 1.8 -target 1.8 -encoding UTF-8 -Xlint:-options \
   --manifest AndroidManifest.xml \
   -R build/res.zip \
   --min-sdk-version 19 --target-sdk-version 30 \
-  --version-code 1 --version-name 1.0
+  --version-code 200 --version-name 2.0.0
 
 cp build/base.apk build/stage.apk
 zip -q -j build/stage.apk build/dex/classes.dex

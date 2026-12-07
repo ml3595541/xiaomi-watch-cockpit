@@ -544,7 +544,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm != null) {
             NotificationChannel channel = new NotificationChannel(
-                    "cockpit", "行车数据桥", NotificationManager.IMPORTANCE_LOW);
+                    "cockpit", "手表HUD数据桥接", NotificationManager.IMPORTANCE_LOW);
             nm.createNotificationChannel(channel);
         }
 
@@ -559,7 +559,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
                 : new Notification.Builder(this);
 
         Notification notification = builder
-                .setContentTitle("行车仪表")
+                .setContentTitle("手表HUD")
                 .setContentText("正在向手表同步 GPS 与卫星数据")
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .setOngoing(true)

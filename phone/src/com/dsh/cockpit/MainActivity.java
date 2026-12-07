@@ -277,6 +277,8 @@ public class MainActivity extends Activity {
         box.addView(para("2. 操作步骤", 0xFF22D3EE, true, 18));
         box.addView(para("手机端和手表端同时打开，并确保小米运动健康正常运行。", 0xFFB0B6BE, false, 15));
         box.addView(para("如果运行不正常，在打开手机端和手表端后，点击跳转小米运动健康点击同步，同步无异常即可使用。", 0xFFFF3B30, true, 15));
+        box.addView(para("手表端可获取定位，也可配合手机端 App 使用获取 GPS 定位。", 0xFFB0B6BE, false, 15));
+        box.addView(para("手机端可安装在车机上，获取车机端的 GPS 定位数据；如安装在车机端，请一定安装小米运动健康并用它连接手表，不然无法获取数据。", 0xFFFF3B30, true, 15));
 
         box.addView(para("3. 手表端下载", 0xFF22D3EE, true, 18));
         final String url = "https://pan.quark.cn/s/cdf114eed4e4?pwd=iLJk";

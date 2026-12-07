@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.cockpit"
-    android:versionCode="5"
-    android:versionName="1.4">
+    android:versionCode="200"
+    android:versionName="2.0.0">
 
     <uses-sdk
         android:minSdkVersion="19"
@@ -25,14 +25,14 @@
 
     <application
         android:allowBackup="false"
-        android:label="行车仪表数据桥"
+        android:label="手表HUD数据桥接"
         android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="行车仪表数据桥">
+            android:label="手表HUD数据桥接">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
