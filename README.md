@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.1.12.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Install: watch `release/com.dsh.cockpit.release.1.13.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -41,15 +41,20 @@ every 200 ms, reporting round-trip latency back to the watch.
 | --- | --- | --- |
 | ![source](design/ui-326/04-source.png) | ![qr](design/ui-326/05-download.png) | ![cal](design/ui-326/06-calibration.png) |
 
+| 横屏车速（顺时针 90°） |
+| --- |
+| ![land](design/ui-326/07-landscape.png) |
+
 ## 功能
 
 ### 手表端（Xiaomi Vela 快应用）
 
 - **车速页**：HUD 科技风表盘，外圈速度弧（<70 绿 / 70–120 黄 / >120 红），光点沿弧流动，
   大号车速、行驶距离（长按清零）、状态行 `SAT 14/9 · SRC PHONE · 62ms`
-- **右滑**：速度校准页，按五个区间分别设置显示速度补正
-- **再右滑**：当前地点温度 + 天气（温度 / 体感 / 湿度 / 今日范围）
+- **右滑**：当前地点温度 + 天气（温度 / 体感 / 湿度 / 今日范围）
 - **左滑**：海拔（气压计换算，GPS 高度兜底），0–3000 m 比例弧
+- **再左滑**：速度校准页（放在最后），五个区间分别设置显示速度补正
+- **双击车速页**：正常布局 ↔ 横屏布局（顺时针旋转 90°）
 - **下滑**：数据源页，显示当前用手机还是手表 GPS，可切换「自动 / 手表 / 手机」，设置持久化
 - **上滑**：下载页，扫描二维码下载手机端 App，附作者署名
 
@@ -80,6 +85,15 @@ every 200 ms, reporting round-trip latency back to the watch.
 3. 手机需安装「小米运动健康 / 小米穿戴」并与手表保持连接
 
 ---
+
+## 横屏布局
+
+车速页**双击**在「正常布局」和「横屏布局」之间切换（状态持久化）：
+
+- 横屏布局是整页**顺时针旋转 90°**
+- 由于 Vela 不支持运行时旋转界面，横屏版是**预旋转素材**拼出来的：旋转 90° 的底图 + 数字 0–9 图片按位拼接 + 旋转的 `km/h`
+- 横屏页只保留速度数字与单位，TRIP / 状态行在横屏下不显示
+- 速度弧、光点、光晕位置都按旋转后的坐标计算，所以弧线方向和数字一致
 
 ## 速度校准
 
@@ -139,7 +153,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.12.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.13.0.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 
