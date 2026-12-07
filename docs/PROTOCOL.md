@@ -2,6 +2,28 @@
 
 手表快应用与手机 App 通过小米穿戴 `interconnect` 通信，消息体是 UTF-8 编码的 JSON 字符串。
 
+
+## English summary
+
+The watch quick app and the phone app exchange UTF-8 JSON over Xiaomi's `interconnect` channel.
+
+Phone → watch (about every 200 ms):
+
+```json
+{"t":"p","v":45.2,"lat":30.12,"lon":120.12,"alt":12.0,
+ "ax":0.1,"ay":9.7,"az":0.3,"sat":14,"satUsed":9,
+ "rtt":62,"ok":1,"seq":128,"ts":1765000000000}
+```
+
+- `v` speed in km/h · `sat`/`satUsed` visible satellites · `rtt` round-trip latency in ms
+- `ts` phone timestamp used to compute the RTT
+
+Watch → phone acknowledgement:
+
+```json
+{"t":"a","seq":128,"ts":1765000000000}
+```
+
 ## 前提
 
 - 两端包名一致：`com.dsh.cockpit`

@@ -8,6 +8,21 @@
 
 ---
 
+## English
+
+Turn a Xiaomi Watch into a car HUD. The watch app is a Vela / HyperOS quick app (developed on Watch S4,
+S3/S5 expected to work) showing a HUD speedometer with a colour-zoned speed arc, altitude, weather and
+trip distance, plus a data-source switch page and a QR download page. The Android bridge app reads the
+phone's GPS, GNSS satellites and accelerometer and streams them over Xiaomi's `interconnect` channel
+every 200 ms, reporting round-trip latency back to the watch.
+
+- Watch UI: speed / altitude / temperature / data source / QR download
+- Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
+- Install: watch `release/com.dsh.cockpit.release.1.11.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
+- Both sides share the package name `com.dsh.cockpit` and the same signing certificate
+- Author: SnownyCC · License: MIT
+
 ## 效果预览
 
 ![三页预览](design/hud-preview.png)
@@ -99,7 +114,7 @@
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.10.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.11.0.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 
