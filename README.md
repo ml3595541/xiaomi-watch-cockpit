@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.1.16.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Install: watch `release/com.dsh.cockpit.release.1.16.1.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -83,11 +83,10 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 ---
 
-## 关于横屏
+## 关于横屏（已放弃）
 
-Vela 的 `transform: rotate` 在真机上会被裁切，不可用；预旋转素材只能逐页做，无法一键整页旋转。
-因此横屏将作为**独立的横版构建**发布（包名仍为 `com.dsh.cockpit`，应用名「汽车HUD横版」），
-与竖版二选一安装，手机端不用换。当前版本为纯竖版。
+试过 `transform` 整页旋转（真机被裁切）和预旋转素材重做横版（同包名独立构建），最终决定不做横版，
+专注于竖版。当前竖版 `v1.16.1` 是唯一手表端。
 
 ## 速度校准
 
@@ -147,7 +146,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.16.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.1.16.1.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 
