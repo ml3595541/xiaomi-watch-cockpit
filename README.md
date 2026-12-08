@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.2.2.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Install: watch `release/com.dsh.cockpit.release.2.9.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -93,23 +93,42 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 因此只保留竖版，不再提供横版。
 
-## 息屏 / 4–5 分钟后退出
+## 闪退 / 长时间退出（v2.9.0 已修复）
 
-App 在前台会调用 `setKeepScreenOn`，并每 30 秒重设一次；「数据源」页会显示「屏幕常亮：已开启 / 未生效（code）」。
+现象：使用手机数据约 4–5 分钟后应用退出；只用手表 GPS 不会。
 
-如果仍然息屏，通常是手表系统策略，不是 App 的问题：
+原因有两层：
 
-- 设置 → 安全与隐私 / 密码 → 关闭「离腕锁定 / 离腕密码」
-- 设置 → 显示与亮度 → 息屏时间调到最长
-- 关闭省电模式
-- 手表没戴在手上时，离腕检测会锁屏并退出快应用，App 无法绕过
+1. 手机互联每 200ms 一包（5Hz），每条消息多次刷新界面，还有高频回执，长时间运行把 JS 线程和原生消息队列压垮
+2. 手表系统的自动锁屏时间最大 5 分钟，到点锁屏并关闭快应用
 
-### v2.2.0 稳定性
+v2.9.0 的修复：
 
-- 车速流光点改为 5 个固定元素，不再每 130ms 重建数组
-- 回执限流到 500ms 一次，避免高频发送堆积
-- 息屏/切后台时停止数据源、天气、里程等定时器，回到前台再恢复
-- 里程写盘从 15s 改为 30s 且值不变不写
+- 手机发送降到 4Hz（250ms）
+- 每条消息只刷一次 HUD（100ms 节流）
+- 回执降到 1 秒一次
+- 每 3 分钟自动切到温度页停 2 秒再切回，重置系统的无操作计时，避免自动锁屏关掉应用
+- 流光点改为固定元素，前后台定时器正确启停
+
+实测：手机数据连续运行不再闪退。
+
+## 更新日志
+
+### v2.9.0
+
+- 修复手机数据 4–5 分钟后闪退（降频 + 合并刷新 + 定时切页保活）
+- 车速字号 176 → 220，三位数完整显示
+- 移除车速页 SAT/SRC 状态行，行驶距离下移
+- 车速变化平滑过渡、切页淡入
+- 手表 / 手机统一 2.9.0（versionCode 290）
+
+### v2.8.1
+
+- 手机发送 4Hz、HUD 100ms 节流
+
+### v2.7.0
+
+- 每条消息只刷一次 HUD，回执降到 1 秒
 
 ## 速度校准
 
@@ -169,7 +188,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.2.2.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.2.9.0.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 

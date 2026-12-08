@@ -2,7 +2,7 @@
   <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
 
     <!-- ============ 温度页 ============ -->
-    <div class="screen {{cTemp}}">
+    <div class="screen {{cTemp}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
       <text class="micro microTemp">TEMPERATURE</text>
       <text class="tempBig">{{outdoorTemp}}</text>
@@ -13,7 +13,7 @@
     </div>
 
     <!-- ============ 速度校准页 ============ -->
-    <div class="screen {{cCal}}">
+    <div class="screen {{cCal}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
       <text class="micro">CALIBRATION</text>
       <text class="calTitle">速度校准</text>
@@ -53,7 +53,7 @@
     </div>
 
     <!-- ============ 车速页 ============ -->
-    <div class="screen {{cSpeed}}">
+    <div class="screen {{cSpeed}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-speed.png"></image>
       <progress class="arc {{arcClass}}" type="arc" percent="{{arcPercent}}"></progress>
       <image class="glow" src="{{glowSrc}}" style="left:{{glowX}}px; top:{{glowY}}px;"></image>
@@ -71,12 +71,11 @@
         <text class="tripLbl">行驶距离</text>
         <text class="tripVal">{{tripText}}</text>
       </div>
-      <text class="hudStatus">{{hudStatus}}</text>
       <text class="gpsHint {{gpsHintClass}}" @click="retryLocation">{{gpsHint}}</text>
     </div>
 
     <!-- ============ 海拔页 ============ -->
-    <div class="screen {{cAlt}}">
+    <div class="screen {{cAlt}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
       <progress class="altArc" type="arc" percent="{{altPercent}}"></progress>
       <text class="micro">ALTITUDE</text>
@@ -86,7 +85,7 @@
     </div>
 
     <!-- ============ 数据源页（下滑） ============ -->
-    <div class="screen {{cSrc}}">
+    <div class="screen {{cSrc}} {{animCls}}">
       <text class="micro">数据源</text>
       <text class="srcNow">{{srcNow}}</text>
       <text class="srcSub">{{srcSub}}</text>
@@ -106,11 +105,12 @@
       <text class="srcLine">手表 GPS：{{watchState}}</text>
       <text class="srcLine">手机连接：{{phoneState}}</text>
       <text class="srcLine">屏幕常亮：{{keepOnText}}</text>
+      <text class="srcHint">诊断：{{dbgText}}</text>
       <text class="srcHint">下滑进入 · 上滑返回</text>
     </div>
 
     <!-- ============ 下载页（上滑） ============ -->
-    <div class="screen {{cQr}}">
+    <div class="screen {{cQr}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
       <text class="micro">DOWNLOAD</text>
       <div class="qrCard">
@@ -137,6 +137,9 @@
     height: 466px;
     background-color: #000000;
   }
+
+  .pageIn { animation-name: pageIn; animation-duration: 200ms; animation-timing-function: ease-out; }
+  @keyframes pageIn { 0% { opacity: 0; } 100% { opacity: 1; } }
 
   .screen {
     position: absolute;
@@ -243,7 +246,7 @@
   }
 
   .speedBig {
-    font-size: 176px;
+    font-size: 220px;
     color: #ffffff;
   }
 
@@ -255,7 +258,7 @@
   .tripRow {
     flex-direction: row;
     align-items: center;
-    margin-top: 14px;
+    margin-top: 42px;
   }
 
   .tripLbl {
@@ -527,6 +530,12 @@ export default {
     watchState: '无信号',
     phoneState: '未连接',
     keepOnText: '设置中…',
+    dbgText: '读取中…',
+    cycleTimer: null,
+    cycleBack: null,
+    animCls: '',
+    speedTarget: 0,
+    dispSpeed: null,
     segAuto: 'seg seg-on',
     segWatch: 'seg',
     segPhone: 'seg',
@@ -602,11 +611,13 @@ export default {
     this.subscribePressure()
     this.loadWeather()
     this.startWeatherRefresh()
+    this.startDbg()
   },
 
   onShow() {
     this.keepScreenOn(true)
     this.startKeepAlive()
+    this.startAwakeCycle()
     this.startFlow()
     this.startSourceTimer()
     this.startTripSaver()
@@ -615,8 +626,12 @@ export default {
   },
 
   onHide() {
-    this.stopKeepAlive()
-    this.keepScreenOn(false)
+    this.keepScreenOn(true)
+    this.stopAwakeCycle()
+    if (this.speedTimer) {
+      clearInterval(this.speedTimer)
+      this.speedTimer = null
+    }
     this.stopFlow()
     this.saveTrip()
     if (this.srcTimer) {
@@ -635,6 +650,11 @@ export default {
   },
 
   onDestroy() {
+    this.stopAwakeCycle()
+    if (this.speedTimer) {
+      clearInterval(this.speedTimer)
+      this.speedTimer = null
+    }
     this.stopKeepAlive()
     this.keepScreenOn(false)
     this.saveTrip()
@@ -727,6 +747,10 @@ export default {
     this.d1 = idx === 1 ? 'dot-on' : 'dot'
     this.d2 = idx === 2 ? 'dot-on' : 'dot'
     this.d3 = idx === 3 ? 'dot-on' : 'dot'
+    this.animCls = ''
+    setTimeout(() => {
+      this.animCls = 'pageIn'
+    }, 30)
     if (idx === 1) {
       this.tickFlow()
     }
@@ -781,12 +805,10 @@ export default {
         }
         if (typeof d.rtt === 'number' && d.rtt >= 0) {
           this.phoneRtt = d.rtt
-          this.updateHud()
         }
         if (typeof d.sat === 'number') {
           this.satCount = d.sat
           this.satUsed = typeof d.satUsed === 'number' ? d.satUsed : 0
-          this.updateHud()
         }
         if (typeof d.v === 'number') {
           this.phoneLinked = true
@@ -807,10 +829,15 @@ export default {
             this.fetchCity(d.lat, d.lon)
           }
         }
+        const nowHud = Date.now()
+        if (!this.lastHudAt || nowHud - this.lastHudAt > 100) {
+          this.lastHudAt = nowHud
+          this.updateHud()
+        }
         // 回执：让手机端计算往返延迟（限流，避免高频发送堆积）
         try {
           const nowAck = Date.now()
-          if (this.connect && (!this.lastAckAt || nowAck - this.lastAckAt > 500)) {
+          if (this.connect && (!this.lastAckAt || nowAck - this.lastAckAt > 1000)) {
             this.lastAckAt = nowAck
             this.connect.send({
               data: { t: 'a', seq: d.seq || 0, ts: d.ts || 0 }
@@ -942,6 +969,111 @@ export default {
 
   /* ---------------- 定位状态 ---------------- */
 
+  startDbg() {
+    try {
+      storage.set({ key: 'boot', value: '' + Date.now() })
+    } catch (e) {}
+    if (this.dbgTimer) {
+      return
+    }
+    this.dbgTimer = setInterval(() => {
+      try {
+        storage.set({ key: 'beat', value: '' + Date.now() })
+      } catch (e) {}
+    }, 30000)
+    this.loadDbg()
+    setTimeout(() => {
+      try {
+        storage.set({ key: 'app_err', value: '' })
+      } catch (e) {}
+    }, 3000)
+  },
+
+  loadDbg(self) {
+    const me = self || this
+    let errText = ''
+    let beat = 0
+    let boot = 0
+    const finish = () => {
+      let txt = ''
+      if (beat && boot && beat >= boot) {
+        txt = '上次运行 ' + Math.round((beat - boot) / 1000) + ' 秒'
+      } else {
+        txt = '上次运行记录缺失'
+      }
+      if (errText) {
+        txt += ' · 错误: ' + errText.substring(0, 140)
+      } else {
+        txt += ' · 无 JS 错误记录'
+      }
+      me.dbgText = txt
+    }
+    try {
+      storage.get({
+        key: 'app_err',
+        success: (r) => {
+          const v = (r && r.data != null) ? r.data : r
+          if (typeof v === 'string') {
+            errText = v
+          }
+          finish()
+        }
+      })
+    } catch (e) {}
+    try {
+      storage.get({
+        key: 'beat',
+        success: (r) => {
+          const v = (r && r.data != null) ? r.data : r
+          beat = Number(v) || 0
+          finish()
+        }
+      })
+    } catch (e) {}
+    try {
+      storage.get({
+        key: 'boot',
+        success: (r) => {
+          const v = (r && r.data != null) ? r.data : r
+          boot = Number(v) || 0
+          finish()
+        }
+      })
+    } catch (e) {}
+  },
+
+  startAwakeCycle() {
+    if (this.cycleTimer) {
+      return
+    }
+    this.cycleTimer = setInterval(() => {
+      if (this.pageIndex !== 1) {
+        return
+      }
+      this.goPage(0)
+      if (this.cycleBack) {
+        clearTimeout(this.cycleBack)
+      }
+      this.cycleBack = setTimeout(() => {
+        this.cycleBack = null
+        if (this.pageIndex === 0) {
+          this.goPage(1)
+        }
+      }, 2000)
+    }, 180000)
+  },
+
+  stopAwakeCycle() {
+    if (this.cycleTimer) {
+      clearInterval(this.cycleTimer)
+      this.cycleTimer = null
+    }
+    if (this.cycleBack) {
+      clearTimeout(this.cycleBack)
+      this.cycleBack = null
+    }
+  },
+
   keepScreenOn(on) {
     try {
       brightness.setKeepScreenOn({
@@ -968,7 +1100,7 @@ export default {
     }
     this.keepTimer = setInterval(() => {
       this.keepScreenOn(true)
-    }, 30000)
+    }, 5000)
   },
 
   stopKeepAlive() {
@@ -1241,6 +1373,33 @@ export default {
     if (v > VMAX) {
       v = VMAX
     }
+    this.speedTarget = v
+    if (this.dispSpeed == null) {
+      this.dispSpeed = v
+    }
+    this.startSpeedTween()
+  },
+
+  startSpeedTween() {
+    if (this.speedTimer) {
+      return
+    }
+    this.speedTimer = setInterval(() => {
+      const cur = this.dispSpeed || 0
+      const diff = (this.speedTarget || 0) - cur
+      if (Math.abs(diff) < 0.3) {
+        this.dispSpeed = this.speedTarget || 0
+        this.applySpeed(this.dispSpeed)
+        clearInterval(this.speedTimer)
+        this.speedTimer = null
+        return
+      }
+      this.dispSpeed = cur + diff * 0.28
+      this.applySpeed(this.dispSpeed)
+    }, 50)
+  },
+
+  applySpeed(v) {
     this.speedText = '' + Math.round(v)
     this.arcPercent = v / VMAX * 100
 
@@ -1264,7 +1423,6 @@ export default {
     this.glowY = Math.round(y - 60)
     this.headX = Math.round(x - 6)
     this.headY = Math.round(y - 6)
-
   },
 
   tickFlow() {
@@ -1320,7 +1478,7 @@ export default {
     }
     this.flowTimer = setInterval(() => {
       this.tickFlow()
-    }, 180)
+    }, 130)
   },
 
   stopFlow() {

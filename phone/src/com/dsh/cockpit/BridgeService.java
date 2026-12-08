@@ -148,7 +148,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
             public void run() {
                 tick();
             }
-        }, 200, 200);
+        }, 250, 250);
 
         connectNode();
         scheduleKeepAlive();

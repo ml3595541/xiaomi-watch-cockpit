@@ -1,6 +1,17 @@
 <script>
+import storage from '@system.storage'
+
 export default {
   onCreate() {},
-  onDestroy() {}
+  onDestroy() {},
+  onError(err) {
+    try {
+      let msg = ''
+      if (err) {
+        msg = err.stack || err.message || ('' + err)
+      }
+      storage.set({ key: 'app_err', value: '' + msg })
+    } catch (e) {}
+  }
 }
 </script>
