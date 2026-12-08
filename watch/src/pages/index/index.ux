@@ -58,7 +58,11 @@
       <progress class="arc {{arcClass}}" type="arc" percent="{{arcPercent}}"></progress>
       <image class="glow" src="{{glowSrc}}" style="left:{{glowX}}px; top:{{glowY}}px;"></image>
       <div class="headDot" style="left:{{headX}}px; top:{{headY}}px;"></div>
-      <div class="flowDot" for="{{flowDots}}" style="left:{{$item.x}}px; top:{{$item.y}}px; opacity:{{$item.op}};"></div>
+      <div class="flowDot" style="left:{{d0x}}px; top:{{d0y}}px; opacity:{{d0o}};"></div>
+      <div class="flowDot" style="left:{{d1x}}px; top:{{d1y}}px; opacity:{{d1o}};"></div>
+      <div class="flowDot" style="left:{{d2x}}px; top:{{d2y}}px; opacity:{{d2o}};"></div>
+      <div class="flowDot" style="left:{{d3x}}px; top:{{d3y}}px; opacity:{{d3o}};"></div>
+      <div class="flowDot" style="left:{{d4x}}px; top:{{d4y}}px; opacity:{{d4o}};"></div>
 
       <text class="micro">SPEED</text>
       <text class="speedBig">{{speedText}}</text>
@@ -544,7 +548,11 @@ export default {
     glowY: 173,
     headX: 179,
     headY: 179,
-    flowDots: [],
+    d0x: 0, d0y: 0, d0o: 0,
+    d1x: 0, d1y: 0, d1o: 0,
+    d2x: 0, d2y: 0, d2o: 0,
+    d3x: 0, d3y: 0, d3o: 0,
+    d4x: 0, d4y: 0, d4o: 0,
     tripText: '0 m',
     hudStatus: 'SAT 0/0  ·  SRC NONE',
     satCount: 0,
@@ -600,6 +608,10 @@ export default {
     this.keepScreenOn(true)
     this.startKeepAlive()
     this.startFlow()
+    this.startSourceTimer()
+    this.startTripSaver()
+    this.startWeatherRefresh()
+    this.startGpsWatchdog()
   },
 
   onHide() {
@@ -607,6 +619,19 @@ export default {
     this.keepScreenOn(false)
     this.stopFlow()
     this.saveTrip()
+    if (this.srcTimer) {
+      clearInterval(this.srcTimer)
+      this.srcTimer = null
+    }
+    this.stopTripSaver()
+    if (this.weatherTimer) {
+      clearInterval(this.weatherTimer)
+      this.weatherTimer = null
+    }
+    if (this.gpsWatchdog) {
+      clearTimeout(this.gpsWatchdog)
+      this.gpsWatchdog = null
+    }
   },
 
   onDestroy() {
@@ -782,9 +807,11 @@ export default {
             this.fetchCity(d.lat, d.lon)
           }
         }
-        // 回执：让手机端计算往返延迟
+        // 回执：让手机端计算往返延迟（限流，避免高频发送堆积）
         try {
-          if (this.connect) {
+          const nowAck = Date.now()
+          if (this.connect && (!this.lastAckAt || nowAck - this.lastAckAt > 500)) {
+            this.lastAckAt = nowAck
             this.connect.send({
               data: { t: 'a', seq: d.seq || 0, ts: d.ts || 0 }
             })
@@ -952,6 +979,9 @@ export default {
   },
 
   startGpsWatchdog() {
+    if (this.gpsWatchdog) {
+      return
+    }
     this.gpsWatchdog = setTimeout(() => {
       const phoneFresh = this.phoneAt && (Date.now() - this.phoneAt) < 8000
       if (!this.gpsOk && !phoneFresh) {
@@ -1067,8 +1097,13 @@ export default {
   },
 
   saveTrip() {
+    const v = Math.round(this.tripMeters || 0)
+    if (v === this.tripSaved) {
+      return
+    }
+    this.tripSaved = v
     try {
-      storage.set({ key: 'trip_meters', value: '' + Math.round(this.tripMeters || 0) })
+      storage.set({ key: 'trip_meters', value: '' + v })
     } catch (e) {}
   },
 
@@ -1078,7 +1113,7 @@ export default {
     }
     this.tripTimer = setInterval(() => {
       this.saveTrip()
-    }, 15000)
+    }, 30000)
   },
 
   stopTripSaver() {
@@ -1239,26 +1274,44 @@ export default {
     this.phase = (this.phase + 6) % 100000
     const span = this.headAngle - A0
     if (span < 14) {
-      if (this.flowDots.length > 0) {
-        this.flowDots = []
-      }
+      this.setDot(0, 0, 0, 0)
+      this.setDot(1, 0, 0, 0)
+      this.setDot(2, 0, 0, 0)
+      this.setDot(3, 0, 0, 0)
+      this.setDot(4, 0, 0, 0)
       return
     }
-    const n = 5
-    const dots = []
-    for (let i = 0; i < n; i++) {
-      const a = A0 + ((this.phase + i * (span / n)) % span)
+    for (let i = 0; i < 5; i++) {
+      const a = A0 + ((this.phase + i * (span / 5)) % span)
       const rad = a * Math.PI / 180
       const x = CX + R_ARC * Math.sin(rad)
       const y = CY - R_ARC * Math.cos(rad)
-      const op = 0.85 - i * 0.1
-      dots.push({
-        x: Math.round(x - 3),
-        y: Math.round(y - 3),
-        op: op
-      })
+      this.setDot(i, Math.round(x - 3), Math.round(y - 3), 0.85 - i * 0.1)
     }
-    this.flowDots = dots
+  },
+
+  setDot(i, x, y, op) {
+    if (i === 0) {
+      this.d0x = x
+      this.d0y = y
+      this.d0o = op
+    } else if (i === 1) {
+      this.d1x = x
+      this.d1y = y
+      this.d1o = op
+    } else if (i === 2) {
+      this.d2x = x
+      this.d2y = y
+      this.d2o = op
+    } else if (i === 3) {
+      this.d3x = x
+      this.d3y = y
+      this.d3o = op
+    } else {
+      this.d4x = x
+      this.d4y = y
+      this.d4o = op
+    }
   },
 
   startFlow() {
@@ -1267,7 +1320,7 @@ export default {
     }
     this.flowTimer = setInterval(() => {
       this.tickFlow()
-    }, 130)
+    }, 180)
   },
 
   stopFlow() {
