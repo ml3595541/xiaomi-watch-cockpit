@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.2.0.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Install: watch `release/com.dsh.cockpit.release.2.1.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -93,6 +93,17 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 因此只保留竖版，不再提供横版。
 
+## 息屏 / 4–5 分钟后退出
+
+App 在前台会调用 `setKeepScreenOn`，并每 30 秒重设一次；「数据源」页会显示「屏幕常亮：已开启 / 未生效（code）」。
+
+如果仍然息屏，通常是手表系统策略，不是 App 的问题：
+
+- 设置 → 安全与隐私 / 密码 → 关闭「离腕锁定 / 离腕密码」
+- 设置 → 显示与亮度 → 息屏时间调到最长
+- 关闭省电模式
+- 手表没戴在手上时，离腕检测会锁屏并退出快应用，App 无法绕过
+
 ## 速度校准
 
 GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校准」，按五个区间分别设置补正值（0–30 km/h）：
@@ -151,7 +162,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.2.0.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.2.1.0.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 

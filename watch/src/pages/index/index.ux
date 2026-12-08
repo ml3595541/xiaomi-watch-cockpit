@@ -101,6 +101,7 @@
 
       <text class="srcLine">手表 GPS：{{watchState}}</text>
       <text class="srcLine">手机连接：{{phoneState}}</text>
+      <text class="srcLine">屏幕常亮：{{keepOnText}}</text>
       <text class="srcHint">下滑进入 · 上滑返回</text>
     </div>
 
@@ -521,6 +522,7 @@ export default {
     srcSub: '等待数据…',
     watchState: '无信号',
     phoneState: '未连接',
+    keepOnText: '设置中…',
     segAuto: 'seg seg-on',
     segWatch: 'seg',
     segPhone: 'seg',
@@ -596,16 +598,19 @@ export default {
 
   onShow() {
     this.keepScreenOn(true)
+    this.startKeepAlive()
     this.startFlow()
   },
 
   onHide() {
+    this.stopKeepAlive()
     this.keepScreenOn(false)
     this.stopFlow()
     this.saveTrip()
   },
 
   onDestroy() {
+    this.stopKeepAlive()
     this.keepScreenOn(false)
     this.saveTrip()
     this.stopTripSaver()
@@ -912,8 +917,38 @@ export default {
 
   keepScreenOn(on) {
     try {
-      brightness.setKeepScreenOn({ keepScreenOn: on })
-    } catch (e) {}
+      brightness.setKeepScreenOn({
+        keepScreenOn: on,
+        success: () => {
+          if (on) {
+            this.keepOnText = '已开启'
+          }
+        },
+        fail: (d, code) => {
+          if (on) {
+            this.keepOnText = '未生效（' + code + '）'
+          }
+        }
+      })
+    } catch (e) {
+      this.keepOnText = '调用失败'
+    }
+  },
+
+  startKeepAlive() {
+    if (this.keepTimer) {
+      return
+    }
+    this.keepTimer = setInterval(() => {
+      this.keepScreenOn(true)
+    }, 30000)
+  },
+
+  stopKeepAlive() {
+    if (this.keepTimer) {
+      clearInterval(this.keepTimer)
+      this.keepTimer = null
+    }
   },
 
   startGpsWatchdog() {
