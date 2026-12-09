@@ -4,22 +4,14 @@
     <!-- ============ 未来4小时页 ============ -->
     <div class="screen {{cFc}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
-      <text class="microHourly">HOURLY</text>
-      <text class="fcTimeAbs" style="top:130px;">{{fc0t}}</text>
-      <text class="fcTextAbs" style="top:130px;">{{fc0w}}</text>
-      <text class="fcTempAbs" style="top:130px;">{{fc0v}}°</text>
-      <text class="fcTimeAbs" style="top:185px;">{{fc1t}}</text>
-      <text class="fcTextAbs" style="top:185px;">{{fc1w}}</text>
-      <text class="fcTempAbs" style="top:185px;">{{fc1v}}°</text>
-      <text class="fcTimeAbs" style="top:240px;">{{fc2t}}</text>
-      <text class="fcTextAbs" style="top:240px;">{{fc2w}}</text>
-      <text class="fcTempAbs" style="top:240px;">{{fc2v}}°</text>
-      <text class="fcTimeAbs" style="top:295px;">{{fc3t}}</text>
-      <text class="fcTextAbs" style="top:295px;">{{fc3w}}</text>
-      <text class="fcTempAbs" style="top:295px;">{{fc3v}}°</text>
-      <text class="fcBottom {{rainClass}}" style="top:352px;">{{rainText}}</text>
-      <text class="fcBottom {{airClass}}" style="top:386px;">{{airText}}</text>
-      <text class="fcSrcAbs" style="top:420px;">{{tempSrc}}</text>
+      <text class="micro microHourly">HOURLY</text>
+      <text class="fcItem">{{fc0t}}   {{fc0w}}   {{fc0v}}°</text>
+      <text class="fcItem">{{fc1t}}   {{fc1w}}   {{fc1v}}°</text>
+      <text class="fcItem">{{fc2t}}   {{fc2w}}   {{fc2v}}°</text>
+      <text class="fcItem">{{fc3t}}   {{fc3w}}   {{fc3v}}°</text>
+      <text class="fcRain {{rainClass}}">{{rainText}}</text>
+      <text class="fcAir {{airClass}}">{{airText}}</text>
+      <text class="tempSrc">{{tempSrc}}</text>
     </div>
 
     <!-- ============ 温度页 ============ -->
@@ -145,11 +137,11 @@
     <!-- ============ 温馨提示页（下滑第二页） ============ -->
     <div class="screen {{cTips}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
-      <text class="tipsTitle" style="top:104px;">温馨提示</text>
-      <text class="tipsLine" style="top:158px;">1. 允许全部权限</text>
-      <text class="tipsLine" style="top:203px;">2. 手表延迟，连手机更准</text>
-      <text class="tipsLine" style="top:248px;">3. 未连 App 功能受限</text>
-      <text class="tipsLine" style="top:293px;">4. 下滑扫码下载</text>
+      <text class="tipsTitle">温馨提示</text>
+      <text class="tipsLine">1. 允许全部权限</text>
+      <text class="tipsLine">2. 手表延迟，连手机更准</text>
+      <text class="tipsLine">3. 未连 App 功能受限</text>
+      <text class="tipsLine">4. 下滑扫码下载</text>
     </div>
 
     <!-- ============ 下载页（上滑） ============ -->
@@ -382,68 +374,14 @@
   }
 
   .microHourly {
-    position: absolute;
-    left: 0px;
-    top: 92px;
-    width: 466px;
-    text-align: center;
+    margin-top: 6px;
+    margin-bottom: 4px;
   }
 
-  .fcTimeAbs {
-    position: absolute;
-    left: 66px;
-    font-size: 22px;
+  .fcItem {
+    font-size: 30px;
     color: #ffffff;
-  }
-
-  .fcTextAbs {
-    position: absolute;
-    left: 196px;
-    font-size: 24px;
-    color: #ffffff;
-  }
-
-  .fcTempAbs {
-    position: absolute;
-    left: 318px;
-    font-size: 40px;
-    color: #ffffff;
-  }
-
-  .fcBottom {
-    position: absolute;
-    left: 0px;
-    width: 466px;
-    text-align: center;
-    font-size: 22px;
-  }
-
-  .tipsTitle {
-    position: absolute;
-    left: 0px;
-    width: 466px;
-    text-align: center;
-    font-size: 36px;
-    color: #22d3ee;
-  }
-
-  .tipsLine {
-    position: absolute;
-    left: 0px;
-    width: 466px;
-    text-align: center;
-    font-size: 34px;
-    color: #ffffff;
-  }
-
-  .fcSrcAbs {
-    position: absolute;
-    left: 0px;
-    top: 420px;
-    width: 466px;
-    text-align: center;
-    font-size: 13px;
-    color: #9fd8e6;
+    margin-top: 10px;
   }
 
   .rain-yes { color: #38bdf8; }
@@ -773,7 +711,25 @@ export default {
     outdoorTemp: '--°',
     tempSub: '正在定位…',
     tempMeta: '',
-    tempRange: ''
+    tempRange: '',
+    tempValue: 0,
+    tempMin: 0,
+    tempMax: 0,
+    feels: null,
+    humidity: null,
+    weatherText: '',
+    cityName: '',
+    tempSrc: '数据：Open-Meteo',
+    wxAt: 0,
+    fc0t: '--:--', fc0v: '--', fc0w: '',
+    fc1t: '--:--', fc1v: '--', fc1w: '',
+    fc2t: '--:--', fc2v: '--', fc2w: '',
+    fc3t: '--:--', fc3v: '--', fc3w: '',
+    airText: '空气质量  --',
+    rainText: '分钟降水  --',
+    airAqi: -1,
+    airClass: 'air-good',
+    rainClass: 'rain-no',
   },
 
   onInit() {
@@ -900,22 +856,24 @@ export default {
 
     if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.2) {
       if (dy > 0) {
-        if (this.pageIndex === 7) {
-          this.goPage(2)                  // 扫码页下滑 → 返回车速
+        if (this.pageIndex === 5) {
+          this.goPage(2)                  // 数据源下滑 → 回车速
         } else if (this.pageIndex === 6) {
-          this.goPage(7)                  // 提示页下滑 → 扫码页
+          this.goPage(2)                  // 提示页下滑 → 回车速
+        } else if (this.pageIndex === 7) {
+          this.goPage(6)                  // 下载页下滑 → 提示页
         } else {
-          this.goPage(5)                  // 下滑 → 数据源
+          this.goPage(5)                  // 其他页下滑 → 数据源
         }
       } else {
         if (this.pageIndex === 5) {
-          this.goPage(2)                  // 数据源上滑 → 返回车速
-        } else if (this.pageIndex === 7) {
-          this.goPage(6)                  // 扫码页上滑 → 提示页
+          this.goPage(2)                  // 数据源上滑 → 回车速
         } else if (this.pageIndex === 6) {
-          this.goPage(5)                  // 提示页上滑 → 数据源
+          this.goPage(7)                  // 提示页上滑 → 下载页
+        } else if (this.pageIndex === 7) {
+          this.goPage(2)                  // 下载页上滑 → 没有更多，回车速
         } else {
-          this.goPage(7)                  // 其他页上滑 → 扫码页
+          this.goPage(6)                  // 其他页上滑 → 提示页
         }
       }
       return
@@ -925,9 +883,17 @@ export default {
         return
       }
       if (dx < 0) {
-        this.goPage(this.pageIndex + 1)   // 左滑 → 下一页
+        if (this.pageIndex >= 4) {
+          this.goPage(2)                // 横向页到头 → 回车速
+        } else {
+          this.goPage(this.pageIndex + 1)   // 左滑 → 下一页
+        }
       } else {
-        this.goPage(this.pageIndex - 1)   // 右滑 → 上一页
+        if (this.pageIndex <= 0) {
+          this.goPage(2)                // 横向页到头 → 回车速
+        } else {
+          this.goPage(this.pageIndex - 1)   // 右滑 → 上一页
+        }
       }
     }
   },
