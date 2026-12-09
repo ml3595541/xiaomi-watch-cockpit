@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.3.9.0.rpk`, phone `release/com.dsh.cockpit.bridge.3.7.0.apk`
+- Install: watch `release/com.dsh.cockpit.release.3.11.0.rpk`, phone `release/com.dsh.cockpit.bridge.3.11.0.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -113,6 +113,17 @@ v2.9.0 的修复：
 实测：手机数据连续运行不再闪退。
 
 ## 更新日志
+
+### v3.11.0
+
+- 手表端与手机端统一 3.11.0（versionCode 410）
+
+### v3.10.x
+
+- 新增「温馨提示」页，下滑顺序：数据源 → 温馨提示 → 扫码下载
+- 提示内容：允许全部权限、手表延迟建议连手机、未连 App 功能受限、下滑扫码
+- 提示页字号加大并居中：标题 36px，正文 34px，保证在圆环内
+- 修复「未来 4 小时」页四行文本乱码（改为绝对定位）
 
 ### v3.9.0
 
@@ -218,7 +229,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 1. 安装手机端
 
-下载 `release/com.dsh.cockpit.bridge.3.7.0.apk`（Android 4.4+），或扫描手表「上滑下载」页二维码：
+下载 `release/com.dsh.cockpit.bridge.3.11.0.apk`（Android 4.4+），或扫描手表「上滑下载」页二维码：
 
 > 手机 APK 文件名带版本号（如 `com.dsh.cockpit.bridge.3.2.0.apk`），旧版本会保留，方便回退。
 
@@ -232,7 +243,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.3.9.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.3.11.0.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 
