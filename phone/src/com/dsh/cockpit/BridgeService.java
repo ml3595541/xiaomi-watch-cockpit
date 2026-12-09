@@ -10,6 +10,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -37,6 +38,13 @@ import com.xiaomi.xms.wearable.node.NodeApi;
 import com.xiaomi.xms.wearable.tasks.OnFailureListener;
 import com.xiaomi.xms.wearable.tasks.OnSuccessListener;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.zip.GZIPInputStream;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -58,9 +66,18 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     public static volatile String STATUS = "";
     public static volatile boolean WATCH_CONNECTED = false;
     public static volatile String NODE_NAME = "";
-    public static volatile long RTT_MS = -1;
-    public static volatile long LAST_ACK_AT = 0;
     public static volatile long LAST_SEND_OK_AT = 0;
+    public static volatile String WEATHER_LABEL = "Open-Meteo";
+    public static volatile String WEATHER_SRC = "open";
+    public static volatile long WEATHER_AT = 0;
+    public static volatile boolean FORCE_WEATHER = false;
+    private long lastWeatherAt = 0;
+    private String weatherSrc = "open";
+    private SharedPreferences prefs;
+    public static volatile int SEND_OK = 0;
+    public static volatile int SEND_FAIL = 0;
+    private volatile boolean sendBusy = false;
+    private volatile long sendBusyAt = 0;
     public static volatile String LAST_ERROR = "";
     public static volatile int SAT_COUNT = 0;
     public static volatile int SAT_USED = 0;
@@ -125,6 +142,10 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     public void onCreate() {
         super.onCreate();
         RUNNING = true;
+        prefs = getSharedPreferences("cockpit", MODE_PRIVATE);
+        weatherSrc = prefs.getString("weather_src", "open");
+        WEATHER_SRC = weatherSrc;
+        WEATHER_LABEL = "qweather".equals(weatherSrc) ? "和风天气" : "Open-Meteo";
         checkMiFitness();
         startForegroundCompat();
         acquireWakeLock();
@@ -148,7 +169,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
             public void run() {
                 tick();
             }
-        }, 250, 250);
+        }, 200, 200);
 
         connectNode();
         scheduleKeepAlive();
@@ -262,33 +283,6 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     }
 
     private void setupMessageListener() {
-        if (messageApi == null || nodeId == null) {
-            return;
-        }
-        try {
-            messageApi.addListener(nodeId, new OnMessageReceivedListener() {
-                @Override
-                public void onMessageReceived(String node, byte[] message) {
-                    try {
-                        String text = new String(message, "UTF-8");
-                        if (text.startsWith("\"")) {
-                            text = new JSONArray("[" + text + "]").getString(0);
-                        }
-                        JSONObject o = new JSONObject(text);
-                        if ("a".equals(o.optString("t"))) {
-                            long ts = o.optLong("ts", 0);
-                            if (ts > 0) {
-                                RTT_MS = System.currentTimeMillis() - ts;
-                                LAST_ACK_AT = System.currentTimeMillis();
-                            }
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-            });
-        } catch (Exception e) {
-            Log.w(TAG, "addListener failed", e);
-        }
     }
 
     private void tick() {
@@ -305,18 +299,34 @@ public class BridgeService extends Service implements LocationListener, SensorEv
             setupMessageListener();
         }
         long now = System.currentTimeMillis();
+        if (FORCE_WEATHER) {
+            FORCE_WEATHER = false;
+            lastWeatherAt = 0;
+        }
+        if (hasLocation && now - lastWeatherAt > 1800000) {
+            lastWeatherAt = now;
+            fetchWeatherAsync();
+        }
+        if (sendBusy) {
+            if (now - sendBusyAt < 1000) {
+                return;
+            }
+            sendBusy = false;
+        }
         if (now - lastSendAt < 180) {
             return;
         }
         lastSendAt = now;
+        sendBusy = true;
+        sendBusyAt = now;
         seq++;
         SPEED_KMH = speedMs * 3.6;
 
         String json = String.format(Locale.US,
                 "{\"t\":\"p\",\"v\":%.2f,\"lat\":%.6f,\"lon\":%.6f,\"alt\":%.1f," +
                         "\"ax\":%.2f,\"ay\":%.2f,\"az\":%.2f,\"sat\":%d,\"satUsed\":%d," +
-                        "\"rtt\":%d,\"ok\":%d,\"seq\":%d,\"ts\":%d}",
-                SPEED_KMH, lat, lon, alt, ax, ay, az, SAT_COUNT, SAT_USED, RTT_MS, hasLocation ? 1 : 0, seq, now);
+                        "\"ok\":%d,\"seq\":%d,\"ts\":%d}",
+                SPEED_KMH, lat, lon, alt, ax, ay, az, SAT_COUNT, SAT_USED, hasLocation ? 1 : 0, seq, now);
 
         try {
             messageApi.sendMessage(nodeId, json.getBytes("UTF-8"))
@@ -324,18 +334,212 @@ public class BridgeService extends Service implements LocationListener, SensorEv
                         @Override
                         public void onSuccess(Void v) {
                             LAST_SEND_OK_AT = System.currentTimeMillis();
+                            SEND_OK++;
+                            sendBusy = false;
                         }
                     })
                     .addOnFailureListener(new OnFailureListener() {
                         @Override
                         public void onFailure(Exception e) {
+                            SEND_FAIL++;
+                            sendBusy = false;
                             LAST_ERROR = "发送失败：" + e.getMessage();
                             STATUS = LAST_ERROR;
                         }
                     });
         } catch (Exception e) {
+            sendBusy = false;
             LAST_ERROR = "发送异常：" + e.getMessage();
         }
+    }
+
+    public static void setWeatherSource(Context ctx, String src) {
+        ctx.getSharedPreferences("cockpit", Context.MODE_PRIVATE).edit().putString("weather_src", src).apply();
+        WEATHER_SRC = src;
+        WEATHER_LABEL = "qweather".equals(src) ? "和风天气" : "Open-Meteo";
+        FORCE_WEATHER = true;
+    }
+
+    /* ---------------- 天气 ---------------- */
+
+    private void fetchWeatherAsync() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String json = "qweather".equals(weatherSrc) ? fetchQWeatherJson() : fetchOpenMeteoJson();
+                    if (json != null) {
+                        sendWeather(json);
+                    }
+                } catch (Exception e) {
+                    LAST_ERROR = "天气获取失败：" + e.getMessage();
+                }
+            }
+        }).start();
+    }
+
+    private void sendWeather(String json) {
+        try {
+            if (messageApi != null && nodeId != null) {
+                messageApi.sendMessage(nodeId, json.getBytes("UTF-8"));
+            }
+            WEATHER_AT = System.currentTimeMillis();
+        } catch (Exception e) {
+            LAST_ERROR = "天气发送失败：" + e.getMessage();
+        }
+    }
+
+    private String httpGet(String url) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(10000);
+        c.setRequestProperty("Accept-Encoding", "gzip");
+        InputStream in = c.getInputStream();
+        if ("gzip".equalsIgnoreCase(c.getContentEncoding())) {
+            in = new GZIPInputStream(in);
+        }
+        BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = r.readLine()) != null) {
+            sb.append(line);
+        }
+        r.close();
+        return sb.toString();
+    }
+
+    private String wmoName(int code) {
+        if (code == 0) return "晴";
+        if (code <= 3) return "多云";
+        if (code == 45 || code == 48) return "雾";
+        if (code >= 51 && code <= 57) return "小雨";
+        if (code >= 61 && code <= 67) return "雨";
+        if (code >= 71 && code <= 77) return "雪";
+        if (code >= 80 && code <= 82) return "阵雨";
+        if (code >= 95) return "雷阵雨";
+        return "多云";
+    }
+
+    private String fetchOpenMeteoJson() throws Exception {
+        String base = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+                "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code" +
+                "&hourly=temperature_2m,weather_code,precipitation_probability" +
+                "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
+        JSONObject d = new JSONObject(httpGet(base));
+        JSONObject cur = d.getJSONObject("current");
+        JSONObject hourly = d.getJSONObject("hourly");
+        JSONArray ht = hourly.getJSONArray("time");
+        JSONArray hv = hourly.getJSONArray("temperature_2m");
+        JSONArray hc = hourly.getJSONArray("weather_code");
+        JSONArray hp = hourly.getJSONArray("precipitation_probability");
+        String hourPrefix = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.US).format(new java.util.Date());
+        int start = 0;
+        for (int i = 0; i < ht.length(); i++) {
+            if (ht.getString(i).startsWith(hourPrefix)) {
+                start = i;
+                break;
+            }
+        }
+        JSONArray hours = new JSONArray();
+        for (int i = start; i < start + 4 && i < ht.length(); i++) {
+            JSONObject h = new JSONObject();
+            h.put("t", ht.getString(i).substring(11, 16));
+            h.put("v", (int) Math.round(hv.getDouble(i)));
+            h.put("w", wmoName(hc.getInt(i)));
+            hours.put(h);
+        }
+        int maxProb = 0;
+        for (int i = start; i < start + 2 && i < hp.length(); i++) {
+            maxProb = Math.max(maxProb, hp.isNull(i) ? 0 : hp.getInt(i));
+        }
+        String rain = maxProb >= 60 ? "未来两小时可能有雨" : (maxProb >= 30 ? "未来两小时可能有零星降水" : "未来两小时无降水");
+        String air = "AQI --";
+        try {
+            String ab = httpGet("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat +
+                    "&longitude=" + lon + "&current=european_aqi");
+            JSONObject a = new JSONObject(ab).getJSONObject("current");
+            int aqi = (int) Math.round(a.getDouble("european_aqi"));
+            air = aqiCategory(aqi) + " · AQI " + aqi;
+        } catch (Exception ignored) {
+        }
+        JSONObject daily = d.getJSONObject("daily");
+        JSONObject o = new JSONObject();
+        o.put("t", "w");
+        o.put("temp", (int) Math.round(cur.getDouble("temperature_2m")));
+        o.put("feels", (int) Math.round(cur.getDouble("apparent_temperature")));
+        o.put("hum", (int) Math.round(cur.getDouble("relative_humidity_2m")));
+        o.put("text", wmoName(cur.getInt("weather_code")));
+        o.put("min", (int) Math.round(daily.getJSONArray("temperature_2m_min").getDouble(0)));
+        o.put("max", (int) Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0)));
+        o.put("hours", hours);
+        o.put("air", air);
+        o.put("rain", rain);
+        o.put("city", "");
+        o.put("src", "Open-Meteo");
+        o.put("ts", System.currentTimeMillis());
+        return o.toString();
+    }
+
+    private String aqiCategory(int aqi) {
+        if (aqi <= 20) return "优";
+        if (aqi <= 40) return "良";
+        if (aqi <= 60) return "中等";
+        if (aqi <= 80) return "差";
+        if (aqi <= 100) return "很差";
+        return "极差";
+    }
+
+    private String fetchQWeatherJson() throws Exception {
+        String host = "https://q22yw3thxx.re.qweatherapi.com";
+        String key = "key=2a21d2c60f2e469a933c4b35cd8afee5";
+        String loc = String.format(Locale.US, "%.2f,%.2f", lon, lat);
+        JSONObject now = new JSONObject(httpGet(host + "/v7/weather/now?location=" + loc + "&" + key));
+        JSONObject h24 = new JSONObject(httpGet(host + "/v7/weather/24h?location=" + loc + "&" + key));
+        JSONObject d7 = new JSONObject(httpGet(host + "/v7/weather/7d?location=" + loc + "&" + key));
+        JSONObject geo = new JSONObject(httpGet(host + "/geo/v2/city/lookup?location=" + loc + "&" + key + "&range=cn"));
+        JSONObject air = new JSONObject(httpGet(host + "/airquality/v1/current/" + lat + "/" + lon + "?" + key));
+        JSONObject min = new JSONObject(httpGet(host + "/v7/minutely/5m?location=" + loc + "&" + key));
+
+        JSONObject n = now.getJSONObject("now");
+        JSONArray hourly = h24.getJSONArray("hourly");
+        JSONArray hours = new JSONArray();
+        for (int i = 0; i < 4 && i < hourly.length(); i++) {
+            JSONObject h = hourly.getJSONObject(i);
+            JSONObject x = new JSONObject();
+            x.put("t", h.getString("fxTime").substring(11, 16));
+            x.put("v", (int) Math.round(h.getDouble("temp")));
+            x.put("w", h.getString("text"));
+            hours.put(x);
+        }
+        JSONObject day = d7.getJSONArray("daily").getJSONObject(0);
+        String city = "";
+        JSONArray locs = geo.optJSONArray("location");
+        if (locs != null && locs.length() > 0) {
+            city = locs.getJSONObject(0).optString("name", "");
+        }
+        String airText = "AQI --";
+        JSONArray idx = air.optJSONArray("indexes");
+        if (idx != null && idx.length() > 0) {
+            JSONObject a = idx.getJSONObject(0);
+            airText = a.optString("category", "--") + " · AQI " + a.optString("aqiDisplay", a.optString("aqi", "--"));
+        }
+        String rain = min.optString("summary", "");
+
+        JSONObject o = new JSONObject();
+        o.put("t", "w");
+        o.put("temp", (int) Math.round(n.getDouble("temp")));
+        o.put("feels", (int) Math.round(n.getDouble("feelsLike")));
+        o.put("hum", (int) Math.round(n.getDouble("humidity")));
+        o.put("text", n.optString("text", ""));
+        o.put("min", (int) Math.round(day.getDouble("tempMin")));
+        o.put("max", (int) Math.round(day.getDouble("tempMax")));
+        o.put("hours", hours);
+        o.put("air", airText);
+        o.put("rain", rain);
+        o.put("city", city);
+        o.put("src", "和风天气");
+        o.put("ts", System.currentTimeMillis());
+        return o.toString();
     }
 
     /* ---------------- 定位与卫星 ---------------- */

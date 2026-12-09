@@ -2,6 +2,7 @@ package com.dsh.cockpit;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -20,7 +21,10 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.text.InputType;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
@@ -30,7 +34,8 @@ public class MainActivity extends Activity {
     private LinearLayout statusPage;
     private LinearLayout explainPage;
     private LinearLayout permPage;
-    private TextView tvStatus, tvWatch, tvRtt, tvSend, tvSat, tvSpeed;
+    private TextView tvStatus, tvWatch, tvSend, tvSat, tvSpeed, tvWeather;
+    private long lastWeatherTap = 0;
     private TextView tabStatus, tabPerm, tabExplain;
     private SkyView skyView;
     private Button btnToggle;
@@ -163,11 +168,6 @@ public class MainActivity extends Activity {
         tvWatch.setPadding(0, dp(10), 0, 0);
         page.addView(tvWatch);
 
-        tvRtt = new TextView(this);
-        tvRtt.setTextColor(0xFF9AA0A8);
-        tvRtt.setTextSize(15);
-        tvRtt.setPadding(0, dp(6), 0, 0);
-        page.addView(tvRtt);
 
         tvSend = new TextView(this);
         tvSend.setTextColor(0xFF9AA0A8);
@@ -180,6 +180,24 @@ public class MainActivity extends Activity {
         tvSat.setTextSize(15);
         tvSat.setPadding(0, dp(4), 0, 0);
         page.addView(tvSat);
+
+        tvWeather = new TextView(this);
+        tvWeather.setTextColor(0xFF9AA0A8);
+        tvWeather.setTextSize(15);
+        tvWeather.setPadding(0, dp(4), 0, 0);
+        tvWeather.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                long now = System.currentTimeMillis();
+                if (now - lastWeatherTap < 350) {
+                    lastWeatherTap = 0;
+                    showWeatherPassword();
+                } else {
+                    lastWeatherTap = now;
+                }
+            }
+        });
+        page.addView(tvWeather);
 
         tvSpeed = new TextView(this);
         tvSpeed.setTextColor(0xFF9AA0A8);
@@ -358,15 +376,9 @@ public class MainActivity extends Activity {
                 : "未连接"));
 
         long now = System.currentTimeMillis();
-        if (BridgeService.RTT_MS >= 0 && BridgeService.LAST_ACK_AT > 0
-                && now - BridgeService.LAST_ACK_AT < 15000) {
-            tvRtt.setText("往返延迟：" + BridgeService.RTT_MS + " ms");
-        } else {
-            tvRtt.setText("往返延迟：--（等待手表回执）");
-        }
 
         if (BridgeService.LAST_SEND_OK_AT > 0) {
-            tvSend.setText("最近发送：" + Math.max(0, now - BridgeService.LAST_SEND_OK_AT) + " ms 前");
+            tvSend.setText("最近发送：" + Math.max(0, now - BridgeService.LAST_SEND_OK_AT) + " ms 前 · 成功 " + BridgeService.SEND_OK + " / 失败 " + BridgeService.SEND_FAIL);
         } else {
             tvSend.setText("最近发送：--");
         }
@@ -386,6 +398,13 @@ public class MainActivity extends Activity {
         tvMi.setText(mi);
 
         tvSat.setText("卫星：" + BridgeService.SAT_COUNT + " 颗，参与定位 " + BridgeService.SAT_USED + " 颗");
+        if (BridgeService.WEATHER_AT > 0) {
+            String wt = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                    .format(new java.util.Date(BridgeService.WEATHER_AT));
+            tvWeather.setText("天气获取：" + BridgeService.WEATHER_LABEL + " · " + wt + " 更新（双击设置）");
+        } else {
+            tvWeather.setText("天气获取：" + BridgeService.WEATHER_LABEL + " · 等待获取（双击设置）");
+        }
         tvSpeed.setText(String.format(java.util.Locale.US, "手机速度：%.1f km/h", BridgeService.SPEED_KMH));
 
         skyView.setSats(BridgeService.SATS);
@@ -528,5 +547,41 @@ public class MainActivity extends Activity {
             }
         }
         refreshPermissions();
+    }
+
+    private void showWeatherPassword() {
+        final EditText et = new EditText(this);
+        et.setInputType(InputType.TYPE_CLASS_NUMBER);
+        new AlertDialog.Builder(this)
+                .setTitle("天气设置密码")
+                .setView(et)
+                .setPositiveButton("确定", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        if ("285474".equals(et.getText().toString().trim())) {
+                            showWeatherSource();
+                        } else {
+                            Toast.makeText(MainActivity.this, "密码错误", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void showWeatherSource() {
+        final String[] items = {"Open-Meteo", "和风天气"};
+        int checked = "qweather".equals(BridgeService.WEATHER_SRC) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle("天气数据源")
+                .setSingleChoiceItems(items, checked, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        BridgeService.setWeatherSource(MainActivity.this, which == 1 ? "qweather" : "open");
+                        d.dismiss();
+                        refreshStatus();
+                    }
+                })
+                .show();
     }
 }

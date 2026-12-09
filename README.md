@@ -18,7 +18,7 @@ every 200 ms, reporting round-trip latency back to the watch.
 
 - Watch UI: speed / altitude / temperature / data source / QR download
 - Phone app: foreground service, satellite sky plot, permission page, keep-alive, latency
-- Install: watch `release/com.dsh.cockpit.release.2.9.0.rpk`, phone `release/com.dsh.cockpit.bridge.apk`
+- Install: watch `release/com.dsh.cockpit.release.3.7.1.rpk`, phone `release/com.dsh.cockpit.bridge.3.6.0.apk`
 - Requires Mi Fitness (`com.mi.health` / `com.xiaomi.wearable`) installed and connected
 - Both sides share the package name `com.dsh.cockpit` and the same signing certificate
 - The watch can use its own GPS or the phone's; the phone app can also run on a car head unit, where Mi Fitness must be installed and connected to the watch
@@ -114,6 +114,32 @@ v2.9.0 的修复：
 
 ## 更新日志
 
+### v3.7.1
+
+- 温度区间配色调整：0–18° 浅蓝、18–26° 绿、26–32° 黄、32–41° 红、≥41° 深红（<0° 深蓝）
+- 温度弧与流光点按温度实时变色
+- 修复「未来 4 小时」页不显示的问题（模板改为显式卡片绑定）
+- 海拔页字号调整，保证气压值完整显示
+
+### v3.7.0
+
+- 温度页新增流光弧（-50°～50°，270°），颜色随温度区间变化
+- 海拔页恢复蓝色环（线宽 8）
+- 新增实时气压行，默认 kPa，双击可在 kPa / hPa / bar 之间切换
+- 移除「气压计 · 实时」状态行
+- SPEED 标题下移，不再压在圆环上
+- 三位数车速自动缩小字号（220 → 170），避免与圆环相交
+
+### v3.6.x
+
+- 新增「未来 4 小时」页：2×2 卡片、空气质量、分钟降水
+- 天气改为双通道：手机端每 30 分钟拉取并转发给手表，手表端无数据时用 Open-Meteo 兜底
+- 天气默认使用 Open-Meteo
+- 页面顺序调整为：未来 4 小时 ← 温度 ← 车速 → 海拔 → 校准
+- 数据源页上滑改为返回车速页
+- 全局文字改为亮色，温度页城市/体感/湿度字号放大
+- 手表端不再内置天气服务 Key
+
 ### v2.9.0
 
 - 修复手机数据 4–5 分钟后闪退（降频 + 合并刷新 + 定时切页保活）
@@ -176,7 +202,9 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 1. 安装手机端
 
-下载 `release/com.dsh.cockpit.bridge.apk`（Android 4.4+），或扫描手表「上滑下载」页二维码：
+下载 `release/com.dsh.cockpit.bridge.3.6.0.apk`（Android 4.4+），或扫描手表「上滑下载」页二维码：
+
+> 手机 APK 文件名带版本号（如 `com.dsh.cockpit.bridge.3.2.0.apk`），旧版本会保留，方便回退。
 
 <https://pan.quark.cn/s/cdf114eed4e4?pwd=iLJk> （提取码 `iLJk`）
 
@@ -188,7 +216,7 @@ GPS 速度与车上机械仪表常有偏差。车速页右滑进入「速度校�
 
 ### 2. 安装手表端
 
-用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.2.9.0.rpk`。
+用 AstroBox / 表盘自定义工具 / 米坛客户端侧载 `release/com.dsh.cockpit.release.3.7.1.rpk`。
 
 > ⚠️ 必须安装 **release** 包：手机互联要求两端签名一致，debug 包用的是工具链证书，会连不上。
 

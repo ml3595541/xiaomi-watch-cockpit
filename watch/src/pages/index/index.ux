@@ -1,14 +1,61 @@
 <template>
   <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
 
+    <!-- ============ 未来4小时页 ============ -->
+    <div class="screen {{cFc}} {{animCls}}">
+      <image class="hudBg" src="/common/images/hud-frame.png"></image>
+      <div class="fcRow">
+        <div class="fcCard">
+          <text class="fcTime">{{fc0t}}</text>
+          <div class="fcBody">
+            <text class="fcTemp">{{fc0v}}°</text>
+            <text class="fcText">{{fc0w}}</text>
+          </div>
+        </div>
+        <div class="fcCard">
+          <text class="fcTime">{{fc1t}}</text>
+          <div class="fcBody">
+            <text class="fcTemp">{{fc1v}}°</text>
+            <text class="fcText">{{fc1w}}</text>
+          </div>
+        </div>
+      </div>
+      <div class="fcRow">
+        <div class="fcCard">
+          <text class="fcTime">{{fc2t}}</text>
+          <div class="fcBody">
+            <text class="fcTemp">{{fc2v}}°</text>
+            <text class="fcText">{{fc2w}}</text>
+          </div>
+        </div>
+        <div class="fcCard">
+          <text class="fcTime">{{fc3t}}</text>
+          <div class="fcBody">
+            <text class="fcTemp">{{fc3v}}°</text>
+            <text class="fcText">{{fc3w}}</text>
+          </div>
+        </div>
+      </div>
+      <text class="fcAir">{{airText}}</text>
+      <text class="fcRain">{{rainText}}</text>
+      <text class="tempSrc">{{tempSrc}}</text>
+    </div>
+
     <!-- ============ 温度页 ============ -->
     <div class="screen {{cTemp}} {{animCls}}">
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
+      <progress class="tempArc {{tempArcClass}}" type="arc" percent="{{tempPercent}}"></progress>
+      <div class="flowDot {{tempDotClass}}" style="left:{{t0x}}px; top:{{t0y}}px; opacity:{{t0o}};"></div>
+      <div class="flowDot {{tempDotClass}}" style="left:{{t1x}}px; top:{{t1y}}px; opacity:{{t1o}};"></div>
+      <div class="flowDot {{tempDotClass}}" style="left:{{t2x}}px; top:{{t2y}}px; opacity:{{t2o}};"></div>
+      <div class="flowDot {{tempDotClass}}" style="left:{{t3x}}px; top:{{t3y}}px; opacity:{{t3o}};"></div>
+      <div class="flowDot {{tempDotClass}}" style="left:{{t4x}}px; top:{{t4y}}px; opacity:{{t4o}};"></div>
       <text class="micro microTemp">TEMPERATURE</text>
       <text class="tempBig">{{outdoorTemp}}</text>
       <text class="tempSub">{{tempSub}}</text>
       <text class="tempMeta">{{tempMeta}}</text>
       <text class="tempRange">{{tempRange}}</text>
+      <text class="tempSrc">{{tempSrc}}</text>
       <text class="tempRetry {{tempRetryClass}}" @click="loadWeather">定位失败 · 点击重试</text>
     </div>
 
@@ -64,8 +111,8 @@
       <div class="flowDot" style="left:{{d3x}}px; top:{{d3y}}px; opacity:{{d3o}};"></div>
       <div class="flowDot" style="left:{{d4x}}px; top:{{d4y}}px; opacity:{{d4o}};"></div>
 
-      <text class="micro">SPEED</text>
-      <text class="speedBig">{{speedText}}</text>
+      <text class="micro microSpeed">SPEED</text>
+      <text class="speedBig" style="font-size:{{speedFont}}px;">{{speedText}}</text>
       <text class="unit">km/h</text>
       <div class="tripRow" @longpress="resetTrip">
         <text class="tripLbl">行驶距离</text>
@@ -79,9 +126,14 @@
       <image class="hudBg" src="/common/images/hud-frame.png"></image>
       <progress class="altArc" type="arc" percent="{{altPercent}}"></progress>
       <text class="micro">ALTITUDE</text>
-      <text class="altBig">{{altText}}</text>
-      <text class="unit">m</text>
-      <text class="gps">{{altStatus}}</text>
+      <div class="altRow">
+        <text class="altBig">{{altText}}</text>
+        <text class="unit">m</text>
+      </div>
+      <div class="altRow" @click="tapPressure">
+        <text class="altBig">{{pressureText}}</text>
+        <text class="unit">{{pressureUnit}}</text>
+      </div>
     </div>
 
     <!-- ============ 数据源页（下滑） ============ -->
@@ -127,6 +179,7 @@
       <div class="{{d1}}" @click="goPage(1)"></div>
       <div class="{{d2}}" @click="goPage(2)"></div>
       <div class="{{d3}}" @click="goPage(3)"></div>
+      <div class="{{d4}}" @click="goPage(4)"></div>
     </div>
   </div>
 </template>
@@ -207,13 +260,13 @@
     top: 19px;
     width: 428px;
     height: 428px;
-    stroke-width: 5px;
+    stroke-width: 8px;
     start-angle: 225deg;
     total-angle: 270deg;
     radius: 204px;
     center-x: 214px;
     center-y: 214px;
-    layer-color: #15181d;
+    layer-color: #16233a;
     color: #5b8cff;
   }
 
@@ -239,6 +292,55 @@
     background-color: #ffffff;
   }
 
+  .microSpeed {
+    position: absolute;
+    left: 0px;
+    top: 64px;
+    width: 466px;
+    text-align: center;
+    margin-bottom: 0px;
+  }
+
+  .tempArc {
+    position: absolute;
+    left: 19px;
+    top: 19px;
+    width: 428px;
+    height: 428px;
+    stroke-width: 8px;
+    start-angle: 225deg;
+    total-angle: 270deg;
+    radius: 204px;
+    center-x: 214px;
+    center-y: 214px;
+    layer-color: #10161c;
+  }
+
+  .t-db { color: #1e3a8a; }
+  .t-lb { color: #38bdf8; }
+  .t-gr { color: #00e676; }
+  .t-ye { color: #ffc400; }
+  .t-re { color: #ff3b30; }
+  .t-dr { color: #b91c1c; }
+
+  .f-db { background-color: #1e3a8a; }
+  .f-lb { background-color: #38bdf8; }
+  .f-gr { background-color: #00e676; }
+  .f-ye { background-color: #ffc400; }
+  .f-re { background-color: #ff3b30; }
+  .f-dr { background-color: #b91c1c; }
+
+  .altRow {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .altRow .unit {
+    margin-left: 8px;
+    margin-bottom: 12px;
+  }
+
   .micro {
     font-size: 13px;
     color: #22d3ee;
@@ -252,7 +354,7 @@
 
   .unit {
     font-size: 20px;
-    color: #7fb3c0;
+    color: #9fd8e6;
   }
 
   .tripRow {
@@ -274,7 +376,7 @@
 
   .gpsHint {
     font-size: 17px;
-    color: #7a8088;
+    color: #dfe8f2;
     margin-top: 12px;
   }
 
@@ -288,6 +390,66 @@
     display: none;
   }
 
+  .fcRow {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin-top: 10px;
+  }
+
+  .fcCard {
+    width: 176px;
+    height: 96px;
+    padding: 12px 14px;
+    margin-left: 7px;
+    margin-right: 7px;
+    border-radius: 18px;
+    background-color: #12181f;
+    border-width: 2px;
+    border-color: #2c3846;
+  }
+
+  .fcTime {
+    font-size: 14px;
+    color: #c3d0de;
+  }
+
+  .fcBody {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-top: 4px;
+  }
+
+  .fcTemp {
+    font-size: 36px;
+    color: #ffffff;
+  }
+
+  .fcText {
+    font-size: 22px;
+    color: #e8eef5;
+    margin-left: 10px;
+    margin-bottom: 5px;
+  }
+
+  .fcAir {
+    font-size: 24px;
+    color: #00e676;
+    margin-top: 16px;
+  }
+
+  .fcRain {
+    font-size: 22px;
+    color: #22d3ee;
+    margin-top: 8px;
+  }
+
+  .tempSrc {
+    font-size: 11px;
+    color: #9fd8e6;
+    margin-top: 6px;
+  }
+
   .tempRetry {
     font-size: 20px;
     color: #ff9f43;
@@ -296,7 +458,7 @@
 
   .gps {
     font-size: 13px;
-    color: #6e747c;
+    color: #cfe0ea;
     margin-top: 8px;
   }
 
@@ -311,25 +473,25 @@
   }
 
   .tempSub {
-    font-size: 26px;
-    color: #b6bcc4;
+    font-size: 30px;
+    color: #ffffff;
     margin-top: 10px;
   }
 
   .tempMeta {
-    font-size: 26px;
-    color: #aeb4bc;
+    font-size: 30px;
+    color: #e8eef5;
     margin-top: 12px;
   }
 
   .tempRange {
-    font-size: 20px;
-    color: #8a9098;
+    font-size: 22px;
+    color: #e8eef5;
     margin-top: 12px;
   }
 
   .altBig {
-    font-size: 116px;
+    font-size: 88px;
     color: #ffffff;
   }
 
@@ -341,7 +503,7 @@
 
   .srcSub {
     font-size: 18px;
-    color: #9aa0a8;
+    color: #dbe4ee;
     margin-top: 8px;
   }
 
@@ -376,7 +538,7 @@
 
   .srcLine {
     font-size: 17px;
-    color: #7a8088;
+    color: #dfe8f2;
     margin-top: 10px;
   }
 
@@ -415,7 +577,7 @@
 
   .qrHint {
     font-size: 13px;
-    color: #6e747c;
+    color: #cfe0ea;
     margin-top: 10px;
   }
 
@@ -435,7 +597,7 @@
   .calRange {
     width: 130px;
     font-size: 19px;
-    color: #9aa0a8;
+    color: #dbe4ee;
   }
 
   .calBtn {
@@ -463,7 +625,7 @@
 
   .calHint {
     font-size: 12px;
-    color: #6e747c;
+    color: #cfe0ea;
     margin-top: 8px;
   }
 
@@ -516,7 +678,8 @@ const R_ARC = 204
 
 export default {
   private: {
-    pageIndex: 1,
+    pageIndex: 2,
+    cFc: 'hide',
     cTemp: 'hide',
     cCal: 'hide',
     cSpeed: 'show',
@@ -536,13 +699,28 @@ export default {
     animCls: '',
     speedTarget: 0,
     dispSpeed: null,
+    speedFont: 220,
+    tempPercent: 0,
+    tempArcClass: 't-gr',
+    tempDotClass: 'f-gr',
+    t0x: 0, t0y: 0, t0o: 0,
+    t1x: 0, t1y: 0, t1o: 0,
+    t2x: 0, t2y: 0, t2o: 0,
+    t3x: 0, t3y: 0, t3o: 0,
+    t4x: 0, t4y: 0, t4o: 0,
+    pressureHpa: 0,
+    pressureText: '--',
+    pressureUnit: 'kPa',
+    pressUnit: 'kpa',
+    lastPressTap: 0,
     segAuto: 'seg seg-on',
     segWatch: 'seg',
     segPhone: 'seg',
     d0: 'dot',
-    d1: 'dot-on',
-    d2: 'dot',
+    d1: 'dot',
+    d2: 'dot-on',
     d3: 'dot',
+    d4: 'dot',
     cal0: 0,
     cal1: 0,
     cal2: 0,
@@ -566,7 +744,6 @@ export default {
     hudStatus: 'SAT 0/0  ·  SRC NONE',
     satCount: 0,
     satUsed: 0,
-    phoneRtt: -1,
     gpsHint: 'GPS 搜索中…',
     gpsHintClass: 'gpsHint',
     tempRetryClass: 'hide',
@@ -606,9 +783,11 @@ export default {
     this.startGpsWatchdog()
     this.loadTrip()
     this.loadCal()
+    this.loadPressUnit()
     this.startTripSaver()
     this.subscribeGeo()
     this.subscribePressure()
+    this.loadWxCache()
     this.loadWeather()
     this.startWeatherRefresh()
     this.startDbg()
@@ -703,20 +882,22 @@ export default {
 
     if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.2) {
       if (dy > 0) {
-        if (this.pageIndex === 5) {
-          this.goPage(1)                  // 下载页下滑 → 返回车速
+        if (this.pageIndex === 6) {
+          this.goPage(2)                  // 下载页下滑 → 返回车速
         } else {
-          this.goPage(4)                  // 下滑 → 数据源
+          this.goPage(5)                  // 下滑 → 数据源
         }
       } else {
-        if (this.pageIndex !== 5) {
-          this.goPage(5)                  // 上滑 → 下载页
+        if (this.pageIndex === 5) {
+          this.goPage(2)                  // 数据源上滑 → 返回车速
+        } else if (this.pageIndex !== 6) {
+          this.goPage(6)                  // 上滑 → 下载页
         }
       }
       return
     }
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      if (this.pageIndex >= 4) {
+      if (this.pageIndex >= 5) {
         return
       }
       if (dx < 0) {
@@ -732,29 +913,31 @@ export default {
     if (idx < 0) {
       idx = 0
     }
-    if (idx > 5) {
-      idx = 5
+    if (idx > 6) {
+      idx = 6
     }
     this.pageIndex = idx
-    this.cTemp = idx === 0 ? 'show' : 'hide'
-    this.cSpeed = idx === 1 ? 'show' : 'hide'
-    this.cAlt = idx === 2 ? 'show' : 'hide'
-    this.cCal = idx === 3 ? 'show' : 'hide'
-    this.cSrc = idx === 4 ? 'show' : 'hide'
-    this.cQr = idx === 5 ? 'show' : 'hide'
-    this.dotsClass = idx >= 4 ? 'hide' : 'dots'
+    this.cFc = idx === 0 ? 'show' : 'hide'
+    this.cTemp = idx === 1 ? 'show' : 'hide'
+    this.cSpeed = idx === 2 ? 'show' : 'hide'
+    this.cAlt = idx === 3 ? 'show' : 'hide'
+    this.cCal = idx === 4 ? 'show' : 'hide'
+    this.cSrc = idx === 5 ? 'show' : 'hide'
+    this.cQr = idx === 6 ? 'show' : 'hide'
+    this.dotsClass = idx >= 5 ? 'hide' : 'dots'
     this.d0 = idx === 0 ? 'dot-on' : 'dot'
     this.d1 = idx === 1 ? 'dot-on' : 'dot'
     this.d2 = idx === 2 ? 'dot-on' : 'dot'
     this.d3 = idx === 3 ? 'dot-on' : 'dot'
+    this.d4 = idx === 4 ? 'dot-on' : 'dot'
     this.animCls = ''
     setTimeout(() => {
       this.animCls = 'pageIn'
     }, 30)
-    if (idx === 1) {
+    if (idx === 1 || idx === 2) {
       this.tickFlow()
     }
-    if (idx === 4) {
+    if (idx === 5) {
       this.refreshSource()
     }
   },
@@ -800,11 +983,17 @@ export default {
             return
           }
         }
-        if (!d || d.t !== 'p') {
+        if (!d) {
           return
         }
-        if (typeof d.rtt === 'number' && d.rtt >= 0) {
-          this.phoneRtt = d.rtt
+        if (d.t === 'w') {
+          try {
+            this.applyWeather(d)
+          } catch (e) {}
+          return
+        }
+        if (d.t !== 'p') {
+          return
         }
         if (typeof d.sat === 'number') {
           this.satCount = d.sat
@@ -834,16 +1023,7 @@ export default {
           this.lastHudAt = nowHud
           this.updateHud()
         }
-        // 回执：让手机端计算往返延迟（限流，避免高频发送堆积）
-        try {
-          const nowAck = Date.now()
-          if (this.connect && (!this.lastAckAt || nowAck - this.lastAckAt > 1000)) {
-            this.lastAckAt = nowAck
-            this.connect.send({
-              data: { t: 'a', seq: d.seq || 0, ts: d.ts || 0 }
-            })
-          }
-        } catch (e) {}
+        // 不回执：手表只收不发，尽量减少互联通道的消息量
       }
       connect.onopen = () => {
         this.phoneLinked = true
@@ -909,9 +1089,7 @@ export default {
   updateHud() {
     const src = this.effectiveSource()
     const name = src === 'phone' ? 'PHONE' : (src === 'watch' ? 'WATCH' : 'NONE')
-    const ms = (this.phoneRtt != null && this.phoneRtt >= 0)
-      ? '  ·  ' + Math.round(this.phoneRtt) + 'ms' : ''
-    this.hudStatus = 'SAT ' + this.satCount + '/' + this.satUsed + '  ·  SRC ' + name + ms
+    this.hudStatus = 'SAT ' + this.satCount + '/' + this.satUsed + '  ·  SRC ' + name
   },
 
   refreshSource() {
@@ -961,7 +1139,7 @@ export default {
     }
     this.srcTimer = setInterval(() => {
       this.updateHud()
-      if (this.pageIndex === 4) {
+      if (this.pageIndex === 5) {
         this.refreshSource()
       }
     }, 1000)
@@ -1047,17 +1225,17 @@ export default {
       return
     }
     this.cycleTimer = setInterval(() => {
-      if (this.pageIndex !== 1) {
+      if (this.pageIndex !== 2) {
         return
       }
-      this.goPage(0)
+      this.goPage(1)
       if (this.cycleBack) {
         clearTimeout(this.cycleBack)
       }
       this.cycleBack = setTimeout(() => {
         this.cycleBack = null
-        if (this.pageIndex === 0) {
-          this.goPage(1)
+        if (this.pageIndex === 1) {
+          this.goPage(2)
         }
       }, 2000)
     }, 180000)
@@ -1401,6 +1579,7 @@ export default {
 
   applySpeed(v) {
     this.speedText = '' + Math.round(v)
+    this.speedFont = v >= 100 ? 170 : 220
     this.arcPercent = v / VMAX * 100
 
     if (v < 70) {
@@ -1426,7 +1605,11 @@ export default {
   },
 
   tickFlow() {
-    if (this.pageIndex !== 1) {
+    if (this.pageIndex === 1) {
+      this.tickTempFlow()
+      return
+    }
+    if (this.pageIndex !== 2) {
       return
     }
     this.phase = (this.phase + 6) % 100000
@@ -1472,6 +1655,115 @@ export default {
     }
   },
 
+  tickTempFlow() {
+    const span = 270 * (this.tempPercent || 0) / 100
+    if (span < 6) {
+      this.setTDot(0, 0, 0, 0)
+      this.setTDot(1, 0, 0, 0)
+      this.setTDot(2, 0, 0, 0)
+      this.setTDot(3, 0, 0, 0)
+      this.setTDot(4, 0, 0, 0)
+      return
+    }
+    this.phase = (this.phase + 6) % 100000
+    for (let i = 0; i < 5; i++) {
+      const a = 225 + ((this.phase + i * (span / 5)) % span)
+      const rad = a * Math.PI / 180
+      const x = 233 + 204 * Math.sin(rad)
+      const y = 233 - 204 * Math.cos(rad)
+      this.setTDot(i, Math.round(x - 3), Math.round(y - 3), 0.85 - i * 0.1)
+    }
+  },
+
+  setTDot(i, x, y, op) {
+    if (i === 0) {
+      this.t0x = x; this.t0y = y; this.t0o = op
+    } else if (i === 1) {
+      this.t1x = x; this.t1y = y; this.t1o = op
+    } else if (i === 2) {
+      this.t2x = x; this.t2y = y; this.t2o = op
+    } else if (i === 3) {
+      this.t3x = x; this.t3y = y; this.t3o = op
+    } else {
+      this.t4x = x; this.t4y = y; this.t4o = op
+    }
+  },
+
+  updateTempArc() {
+    const t = this.tempValue || 0
+    let pct = (t + 50) / 100 * 100
+    if (pct < 0) pct = 0
+    if (pct > 100) pct = 100
+    this.tempPercent = pct
+    let cls = 't-gr'
+    let dot = 'f-gr'
+    if (t < 0) {
+      cls = 't-db'; dot = 'f-db'
+    } else if (t < 18) {
+      cls = 't-lb'; dot = 'f-lb'
+    } else if (t < 26) {
+      cls = 't-gr'; dot = 'f-gr'
+    } else if (t < 32) {
+      cls = 't-ye'; dot = 'f-ye'
+    } else if (t < 41) {
+      cls = 't-re'; dot = 'f-re'
+    } else {
+      cls = 't-dr'; dot = 'f-dr'
+    }
+    this.tempArcClass = cls
+    this.tempDotClass = dot
+  },
+
+  updatePressure() {
+    const p = this.pressureHpa
+    if (!p) {
+      this.pressureText = '--'
+      return
+    }
+    if (this.pressUnit === 'hpa') {
+      this.pressureText = '' + Math.round(p)
+      this.pressureUnit = 'hPa'
+    } else if (this.pressUnit === 'bar') {
+      this.pressureText = (p / 1000).toFixed(3)
+      this.pressureUnit = 'bar'
+    } else {
+      this.pressureText = (p / 10).toFixed(1)
+      this.pressureUnit = 'kPa'
+    }
+  },
+
+  tapPressure() {
+    const now = Date.now()
+    if (now - (this.lastPressTap || 0) < 350) {
+      this.lastPressTap = 0
+      const order = ['kpa', 'hpa', 'bar']
+      let i = order.indexOf(this.pressUnit)
+      i = (i + 1) % 3
+      this.pressUnit = order[i]
+      this.updatePressure()
+      try {
+        storage.set({ key: 'press_unit', value: this.pressUnit })
+      } catch (e) {}
+    } else {
+      this.lastPressTap = now
+    }
+  },
+
+  loadPressUnit() {
+    try {
+      storage.get({
+        key: 'press_unit',
+        success: (r) => {
+          const v = (r && r.data != null) ? r.data : r
+          if (v === 'hpa' || v === 'bar' || v === 'kpa') {
+            this.pressUnit = v
+            this.updatePressure()
+          }
+        }
+      })
+    } catch (e) {}
+  },
+
   startFlow() {
     if (this.flowTimer) {
       return
@@ -1496,6 +1788,8 @@ export default {
         callback: (r) => {
           if (r && r.pressure) {
             this.hasPressure = true
+            this.pressureHpa = r.pressure
+            this.updatePressure()
             const alt = 44330 * (1 - Math.pow(r.pressure / 1013.25, 0.190295))
             this.setAltitude(alt)
           }
@@ -1638,9 +1932,112 @@ export default {
   },
 
   fetchWeather(lat, lon) {
+    this.lat = lat
+    this.lon = lon
+    const now = Date.now()
+    if (this.wxAt && now - this.wxAt < 1500000) {
+      return
+    }
+    this.fetchWeatherOpenMeteo(lat, lon)
+  },
+
+  setFc(arr) {
+    if (!arr || arr.length < 4) {
+      return
+    }
+    this.fc0t = arr[0].t
+    this.fc0v = '' + arr[0].v
+    this.fc0w = arr[0].w
+    this.fc1t = arr[1].t
+    this.fc1v = '' + arr[1].v
+    this.fc1w = arr[1].w
+    this.fc2t = arr[2].t
+    this.fc2v = '' + arr[2].v
+    this.fc2w = arr[2].w
+    this.fc3t = arr[3].t
+    this.fc3v = '' + arr[3].v
+    this.fc3w = arr[3].w
+  },
+
+  applyWeather(d) {
+    if (!d) {
+      return
+    }
+    if (typeof d.temp === 'number') {
+      this.tempValue = Math.round(d.temp)
+      this.outdoorTemp = this.tempValue + '°'
+    }
+    if (typeof d.feels === 'number') {
+      this.feels = Math.round(d.feels)
+    }
+    if (typeof d.hum === 'number') {
+      this.humidity = Math.round(d.hum)
+    }
+    if (d.text) {
+      this.weatherText = d.text
+    }
+    if (d.city) {
+      this.cityName = d.city
+    }
+    if (typeof d.min === 'number' && typeof d.max === 'number') {
+      this.tempMin = Math.round(d.min)
+      this.tempMax = Math.round(d.max)
+      this.tempRange = '今日 ' + this.tempMin + '° ~ ' + this.tempMax + '°'
+    }
+    if (d.hours && d.hours.length >= 4) {
+      this.setFc(d.hours)
+    }
+    if (d.air) {
+      this.airText = '空气质量  ' + d.air
+    }
+    if (d.rain) {
+      this.rainText = '分钟降水  ' + d.rain
+    }
+    this.tempSrc = '数据：' + (d.src || '手机')
+    this.wxAt = d.ts || Date.now()
+    this.refreshTempSub()
+    this.updateTempArc()
+    this.tempRetryClass = 'hide'
+    this.saveWxCache(d)
+  },
+
+  saveWxCache(d) {
+    try {
+      storage.set({ key: 'wx_cache', value: JSON.stringify(d) })
+      storage.set({ key: 'wx_at', value: '' + (d.ts || Date.now()) })
+    } catch (e) {}
+  },
+
+  loadWxCache() {
+    try {
+      storage.get({
+        key: 'wx_cache',
+        success: (r) => {
+          const v = (r && r.data != null) ? r.data : r
+          if (typeof v !== 'string' || !v) {
+            return
+          }
+          let d = null
+          try {
+            d = JSON.parse(v)
+          } catch (e) {
+            d = null
+          }
+          if (d && d.ts && Date.now() - d.ts < 3600000) {
+            try {
+              this.applyWeather(d)
+            } catch (e) {}
+          }
+        }
+      })
+    } catch (e) {}
+  },
+
+  fetchWeatherOpenMeteo(lat, lon) {
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
       '&longitude=' + lon +
       '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code' +
+      '&hourly=temperature_2m,weather_code,precipitation_probability' +
       '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1'
     try {
       fetch.fetch({
@@ -1666,11 +2063,42 @@ export default {
             this.humidity = Math.round(d.current.relative_humidity_2m)
           }
           if (d.daily && d.daily.temperature_2m_min && d.daily.temperature_2m_max) {
-            this.tempRange = '今日 ' + Math.round(d.daily.temperature_2m_min[0]) +
-              '° ~ ' + Math.round(d.daily.temperature_2m_max[0]) + '°'
+            this.tempMin = Math.round(d.daily.temperature_2m_min[0])
+            this.tempMax = Math.round(d.daily.temperature_2m_max[0])
+            this.tempRange = '今日 ' + this.tempMin + '° ~ ' + this.tempMax + '°'
           }
+          if (d.hourly && d.hourly.time) {
+            const nowD = new Date()
+            let hh = nowD.getHours()
+            if (hh < 10) { hh = '0' + hh }
+            const target = d.hourly.time[0].substring(0, 11) + hh + ':00'
+            let start = 0
+            for (let i = 0; i < d.hourly.time.length; i++) {
+              if (d.hourly.time[i] >= target) {
+                start = i
+                break
+              }
+            }
+            const arr = []
+            for (let i = start; i < start + 4 && i < d.hourly.time.length; i++) {
+              arr.push({
+                t: d.hourly.time[i].substring(11, 16),
+                v: Math.round(d.hourly.temperature_2m[i]),
+                w: this.weatherName(d.hourly.weather_code[i])
+              })
+            }
+            this.setFc(arr)
+            let prob = 0
+            for (let i = start; i < start + 2 && i < d.hourly.precipitation_probability.length; i++) {
+              prob = Math.max(prob, d.hourly.precipitation_probability[i] || 0)
+            }
+            this.rainText = '分钟降水  ' + (prob >= 60 ? '未来两小时可能有雨' : (prob >= 30 ? '未来两小时可能有零星降水' : '未来两小时无降水'))
+          }
+          this.tempSrc = '数据：Open-Meteo'
+          this.wxAt = Date.now()
           this.refreshTempSub()
           this.tempRetryClass = 'hide'
+          this.fetchOpenMeteoAir(lat, lon)
         },
         fail: () => {
           this.tempSub = '天气获取失败'
@@ -1680,6 +2108,37 @@ export default {
     } catch (e) {
       this.tempSub = '网络不可用'
     }
+  },
+
+  fetchOpenMeteoAir(lat, lon) {
+    try {
+      fetch.fetch({
+        url: 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + lat +
+          '&longitude=' + lon + '&current=european_aqi',
+        responseType: 'json',
+        success: (res) => {
+          let d = res.data
+          if (typeof d === 'string') {
+            try {
+              d = JSON.parse(d)
+            } catch (e) {
+              return
+            }
+          }
+          if (!d || !d.current || d.current.european_aqi == null) {
+            return
+          }
+          const aqi = Math.round(d.current.european_aqi)
+          let cat = '优'
+          if (aqi > 20) cat = '良'
+          if (aqi > 40) cat = '中等'
+          if (aqi > 60) cat = '差'
+          if (aqi > 80) cat = '很差'
+          if (aqi > 100) cat = '极差'
+          this.airText = '空气质量  ' + cat + ' · AQI ' + aqi
+        }
+      })
+    } catch (e) {}
   },
 
   fetchCity(lat, lon) {
@@ -1719,6 +2178,7 @@ export default {
       meta = meta ? meta + ' · 湿度 ' + this.humidity + '%' : '湿度 ' + this.humidity + '%'
     }
     this.tempMeta = meta
+    this.updateTempArc()
   },
 
   startWeatherRefresh() {
@@ -1729,7 +2189,7 @@ export default {
       if (this.lat != null) {
         this.fetchWeather(this.lat, this.lon)
       }
-    }, 600000)
+    }, 1800000)
   },
 
   weatherName(code) {

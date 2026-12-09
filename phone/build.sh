@@ -3,6 +3,9 @@
 set -e
 cd "$(dirname "$0")"
 
+VERSION=3.6.0
+CODE=360
+
 SDK=../android-sdk
 BT="$SDK/build-tools/35.0.0"
 AJ="$SDK/platforms/android-33/android.jar"
@@ -23,7 +26,7 @@ javac -source 1.8 -target 1.8 -encoding UTF-8 -Xlint:-options \
   --manifest AndroidManifest.xml \
   -R build/res.zip \
   --min-sdk-version 19 --target-sdk-version 30 \
-  --version-code 290 --version-name 2.9.0
+  --version-code "$CODE" --version-name "$VERSION"
 
 cp build/base.apk build/stage.apk
 zip -q -j build/stage.apk build/dex/classes.dex
@@ -39,5 +42,6 @@ openssl pkcs12 -export \
   --min-sdk-version 19 \
   --out out/com.dsh.cockpit.bridge.apk build/aligned.apk
 
-"$BT/apksigner" verify --print-certs out/com.dsh.cockpit.bridge.apk | head -5
+cp -f out/com.dsh.cockpit.bridge.apk "out/com.dsh.cockpit.bridge.${VERSION}.apk"
+"$BT/apksigner" verify --print-certs "out/com.dsh.cockpit.bridge.${VERSION}.apk" | head -5
 ls -l out
