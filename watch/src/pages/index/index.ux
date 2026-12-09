@@ -650,6 +650,8 @@ export default {
     phoneState: '未连接',
     keepOnText: '设置中…',
     dbgText: '读取中…',
+    lastErr: '',
+    lastRun: 0,
     cycleTimer: null,
     cycleBack: null,
     animCls: '',
@@ -1018,10 +1020,27 @@ export default {
       }
       connect.onopen = () => {
         this.phoneLinked = true
+        this.sendDiag()
       }
       connect.onclose = () => {
         this.phoneLinked = false
       }
+    } catch (e) {}
+  },
+
+  sendDiag() {
+    try {
+      if (!this.connect) {
+        return
+      }
+      this.connect.send({
+        data: {
+          t: 'diag',
+          err: '' + (this.lastErr || ''),
+          run: this.lastRun || 0,
+          v: '4.2.0'
+        }
+      })
     } catch (e) {}
   },
 
@@ -1176,6 +1195,8 @@ export default {
         txt += ' · 无 JS 错误记录'
       }
       me.dbgText = txt
+      me.lastErr = errText || ''
+      me.lastRun = (beat && boot && beat >= boot) ? Math.round((beat - boot) / 1000) : 0
     }
     try {
       storage.get({
@@ -1229,7 +1250,7 @@ export default {
           this.goPage(2)
         }
       }, 2000)
-    }, 180000)
+    }, 120000)
   },
 
   stopAwakeCycle() {

@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
     private LinearLayout statusPage;
     private LinearLayout explainPage;
     private LinearLayout permPage;
-    private TextView tvStatus, tvWatch, tvSend, tvSat, tvSpeed, tvWeather;
+    private TextView tvStatus, tvWatch, tvSend, tvSat, tvSpeed, tvWeather, tvDiag;
     private long lastWeatherTap = 0;
     private TextView tabStatus, tabPerm, tabExplain;
     private SkyView skyView;
@@ -180,6 +180,12 @@ public class MainActivity extends Activity {
         tvSat.setTextSize(15);
         tvSat.setPadding(0, dp(4), 0, 0);
         page.addView(tvSat);
+
+        tvDiag = new TextView(this);
+        tvDiag.setTextColor(0xFF9AA0A8);
+        tvDiag.setTextSize(14);
+        tvDiag.setPadding(0, dp(6), 0, 0);
+        page.addView(tvDiag);
 
         tvWeather = new TextView(this);
         tvWeather.setTextColor(0xFF9AA0A8);
@@ -398,6 +404,8 @@ public class MainActivity extends Activity {
         tvMi.setText(mi);
 
         tvSat.setText("卫星：" + BridgeService.SAT_COUNT + " 颗，参与定位 " + BridgeService.SAT_USED + " 颗");
+        tvDiag.setText("手表诊断：" + BridgeService.DIAG_TEXT);
+
         if (BridgeService.WEATHER_AT > 0) {
             String wt = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                     .format(new java.util.Date(BridgeService.WEATHER_AT));

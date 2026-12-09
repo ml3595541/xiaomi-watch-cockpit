@@ -67,6 +67,9 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     public static volatile boolean WATCH_CONNECTED = false;
     public static volatile String NODE_NAME = "";
     public static volatile long LAST_SEND_OK_AT = 0;
+    public static volatile String DIAG_TEXT = "等待手表上报";
+    public static volatile long DIAG_AT = 0;
+    private boolean diagListenerAdded = false;
     public static volatile String WEATHER_LABEL = "Open-Meteo";
     public static volatile String WEATHER_SRC = "open";
     public static volatile long WEATHER_AT = 0;
@@ -78,6 +81,9 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     public static volatile int SEND_FAIL = 0;
     private volatile boolean sendBusy = false;
     private volatile long sendBusyAt = 0;
+    private volatile long sendInterval = 250;
+    private int okStreak = 0;
+    private long lastFailUiAt = 0;
     public static volatile String LAST_ERROR = "";
     public static volatile int SAT_COUNT = 0;
     public static volatile int SAT_USED = 0;
@@ -283,6 +289,33 @@ public class BridgeService extends Service implements LocationListener, SensorEv
     }
 
     private void setupMessageListener() {
+        if (diagListenerAdded || messageApi == null || nodeId == null) {
+            return;
+        }
+        try {
+            messageApi.addListener(nodeId, new OnMessageReceivedListener() {
+                @Override
+                public void onMessageReceived(String node, byte[] message) {
+                    try {
+                        String text = new String(message, "UTF-8");
+                        if (text.startsWith("\"")) {
+                            text = new JSONArray("[" + text + "]").getString(0);
+                        }
+                        JSONObject o = new JSONObject(text);
+                        if ("diag".equals(o.optString("t"))) {
+                            int run = o.optInt("run", 0);
+                            String err = o.optString("err", "");
+                            DIAG_TEXT = "上次运行 " + run + " 秒" + (err.length() > 0 ? " · 错误: " + err : " · 无错误");
+                            DIAG_AT = System.currentTimeMillis();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+            diagListenerAdded = true;
+        } catch (Exception e) {
+            Log.w(TAG, "addListener failed", e);
+        }
     }
 
     private void tick() {
@@ -336,6 +369,11 @@ public class BridgeService extends Service implements LocationListener, SensorEv
                             LAST_SEND_OK_AT = System.currentTimeMillis();
                             SEND_OK++;
                             sendBusy = false;
+                            okStreak++;
+                            if (okStreak > 20 && sendInterval > 250) {
+                                sendInterval -= 25;
+                                okStreak = 0;
+                            }
                         }
                     })
                     .addOnFailureListener(new OnFailureListener() {
@@ -343,8 +381,16 @@ public class BridgeService extends Service implements LocationListener, SensorEv
                         public void onFailure(Exception e) {
                             SEND_FAIL++;
                             sendBusy = false;
-                            LAST_ERROR = "发送失败：" + e.getMessage();
-                            STATUS = LAST_ERROR;
+                            okStreak = 0;
+                            if (sendInterval < 600) {
+                                sendInterval += 50;
+                            }
+                            long nowF = System.currentTimeMillis();
+                            if (nowF - lastFailUiAt > 5000) {
+                                lastFailUiAt = nowF;
+                                LAST_ERROR = "发送失败：" + e.getMessage();
+                                STATUS = LAST_ERROR;
+                            }
                         }
                     });
         } catch (Exception e) {
