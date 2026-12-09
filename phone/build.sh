@@ -3,8 +3,8 @@
 set -e
 cd "$(dirname "$0")"
 
-VERSION=3.6.0
-CODE=360
+VERSION=3.7.0
+CODE=370
 
 SDK=../android-sdk
 BT="$SDK/build-tools/35.0.0"

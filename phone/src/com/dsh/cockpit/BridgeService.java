@@ -454,11 +454,13 @@ public class BridgeService extends Service implements LocationListener, SensorEv
         }
         String rain = maxProb >= 60 ? "未来两小时可能有雨" : (maxProb >= 30 ? "未来两小时可能有零星降水" : "未来两小时无降水");
         String air = "AQI --";
+        int aqiVal = -1;
         try {
             String ab = httpGet("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat +
                     "&longitude=" + lon + "&current=european_aqi");
             JSONObject a = new JSONObject(ab).getJSONObject("current");
             int aqi = (int) Math.round(a.getDouble("european_aqi"));
+            aqiVal = aqi;
             air = aqiCategory(aqi) + " · AQI " + aqi;
         } catch (Exception ignored) {
         }
@@ -473,6 +475,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
         o.put("max", (int) Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0)));
         o.put("hours", hours);
         o.put("air", air);
+        o.put("aqi", aqiVal);
         o.put("rain", rain);
         o.put("city", "");
         o.put("src", "Open-Meteo");
@@ -518,10 +521,13 @@ public class BridgeService extends Service implements LocationListener, SensorEv
             city = locs.getJSONObject(0).optString("name", "");
         }
         String airText = "AQI --";
+        int aqiVal = -1;
         JSONArray idx = air.optJSONArray("indexes");
         if (idx != null && idx.length() > 0) {
             JSONObject a = idx.getJSONObject(0);
-            airText = a.optString("category", "--") + " · AQI " + a.optString("aqiDisplay", a.optString("aqi", "--"));
+            String aqiStr = a.optString("aqiDisplay", a.optString("aqi", "-1"));
+            try { aqiVal = (int) Math.round(Double.parseDouble(aqiStr)); } catch (Exception ignored) {}
+            airText = a.optString("category", "--") + " · AQI " + aqiStr;
         }
         String rain = min.optString("summary", "");
 
@@ -535,6 +541,7 @@ public class BridgeService extends Service implements LocationListener, SensorEv
         o.put("max", (int) Math.round(day.getDouble("tempMax")));
         o.put("hours", hours);
         o.put("air", airText);
+        o.put("aqi", aqiVal);
         o.put("rain", rain);
         o.put("city", city);
         o.put("src", "和风天气");
